@@ -1,0 +1,79 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Maven
+.mvn/
+mvnw
+mvnw.cmd
+target/
+
+# Gradle
+.gradle/
+gradle/
+build/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment and secrets
+.env
+.env.local
+.env.*
+*.local.yaml
+*.local.yml
+application-local.yml
+application-dev.yml
+
+# Logs
+*.log
+logs/
+logs/**/*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker/
+docker-compose*.yml
+Dockerfile*
+
+# Test output
+test-output/
+surefire-reports/
+failsafe-reports/
+
+# Metrics and monitoring
+*.prom
+metrics/
+
+# Documentation
+*.md
+!README.md
+docs/
+
+# Scripts
+scripts/
+
+# Infra
+infra/
+
+# ML ops
+mlops/
+
+# Frontend
+frontend/
+
+# Temporary files
+*.tmp
+*.bak
+*.cache
