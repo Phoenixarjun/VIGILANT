@@ -1,0 +1,191 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # 🗄️ RELATIONAL DATABASES (POSTGRESQL)
+  # ==========================================
+
+  # 1. Auth DB (For User/Auth Service - RBAC)
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: vigilant-db-auth
+    environment:
+      POSTGRES_USER: auth_admin
+      POSTGRES_PASSWORD: auth_password
+      POSTGRES_DB: auth_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_admin -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Orchestrator Outbox & Rules DB (For Go Saga Manager)
+  postgres-orchestrator:
+    image: postgres:16-alpine
+    container_name: vigilant-db-orchestrator
+    environment:
+      POSTGRES_USER: saga_admin
+      POSTGRES_PASSWORD: saga_password
+      POSTGRES_DB: saga_db
+    ports:
+      - "5433:5432" 
+    volumes:
+      - pg_orchestrator_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saga_admin -d saga_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 3. Audit Base Ledger (For Java Audit Service)
+  postgres-audit:
+    image: postgres:16-alpine
+    container_name: vigilant-db-audit
+    environment:
+      POSTGRES_USER: audit_admin
+      POSTGRES_PASSWORD: audit_password
+      POSTGRES_DB: audit_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg_audit_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U audit_admin -d audit_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # ⚡ IN-MEMORY CACHE & STATE (VALKEY)
+  # ==========================================
+
+  # 4. Idempotency Cache (For Go Orchestrator)
+  valkey-orchestrator:
+    image: valkey/valkey:8.0-alpine
+    container_name: vigilant-valkey-orchestrator
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkey_orchestrator_data:/data
+    command: ["valkey-server", "--appendonly", "yes"]
+
+  # 5. Velocity State Cache (For Go Velocity Service - Lua Scripts)
+  valkey-velocity:
+    image: valkey/valkey:8.0-alpine
+    container_name: vigilant-valkey-velocity
+    ports:
+      - "6380:6379"
+    volumes:
+      - valkey_velocity_data:/data
+    command: ["valkey-server", "--appendonly", "yes"]
+
+  # 6. Online Feature Store (For Python Feature Service)
+  valkey-features:
+    image: valkey/valkey:8.0-alpine
+    container_name: vigilant-valkey-features
+    ports:
+      - "6381:6379"
+    volumes:
+      - valkey_features_data:/data
+    command: ["valkey-server", "--appendonly", "yes"]
+
+  # ==========================================
+  # 🚀 EVENT STREAMING (REDPANDA)
+  # ==========================================
+
+  # 7. Redpanda Broker (Kafka Alternative - Highly optimized for Laptop)
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    container_name: vigilant-redpanda
+    command:
+      - redpanda
+      - start
+      - --mode dev-container
+      - --smp 1          # Restrict to 1 CPU core
+      - --memory 1G      # Restrict to 1GB RAM to save laptop memory
+      - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
+      - --advertise-kafka-addr internal://vigilant-redpanda:29092,external://localhost:9092
+    ports:
+      - "9092:9092"
+      - "8081:8081"      # Schema Registry
+      - "8082:8082"      # REST Proxy
+
+  # 8. Redpanda Console (Kafka UI)
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:latest
+    container_name: vigilant-redpanda-console
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_BROKERS: vigilant-redpanda:29092 
+    depends_on:
+      - redpanda
+
+  # 9. RedisInsight (UI to view Valkey Data)
+  redisinsight:
+    image: redis/redisinsight:latest
+    container_name: vigilant-redisinsight
+    ports:
+      - "5540:5540"
+    volumes:
+      - redisinsight_data:/data
+
+  # ==========================================
+  # 🧠 ADVANCED DATABASES (SEARCH, AI, GRAPH)
+  # ==========================================
+
+  # 10. Elasticsearch (For Investigator UI Free-Text Search)
+  elasticsearch:
+    image: elasticsearch:8.12.2
+    container_name: vigilant-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false # Disabled for local dev to avoid SSL cert headaches
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m # CRITICAL: Prevents ES from eating all laptop RAM
+    ports:
+      - "9200:9200"
+    volumes:
+      - elastic_data:/usr/share/elasticsearch/data
+
+  # 11. Neo4j (For Fraud Ring Detection)
+  neo4j:
+    image: neo4j:5-community
+    container_name: vigilant-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/vigilant_graph
+      NEO4J_server_memory_heap_initial__size: 512M
+      NEO4J_server_memory_heap_max__size: 512M
+    ports:
+      - "7474:7474" # HTTP UI
+      - "7687:7687" # Bolt Protocol
+    volumes:
+      - neo4j_data:/data
+
+  # 12. Qdrant (Vector DB for AI Agent RAG)
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: vigilant-qdrant
+    ports:
+      - "6333:6333" # REST API
+      - "6334:6334" # gRPC
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+# ==========================================
+# 💾 PERSISTENT VOLUMES
+# ==========================================
+volumes:
+  pg_auth_data:
+  pg_orchestrator_data:
+  pg_audit_data:
+  valkey_orchestrator_data:
+  valkey_velocity_data:
+  valkey_features_data:
+  redisinsight_data:
+  elastic_data:
+  neo4j_data:
+  qdrant_data:

@@ -1,0 +1,28 @@
+package com.vigilant.api_gateway.infrastructure;
+
+import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
+import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import reactor.core.publisher.Mono;
+
+import java.util.Objects;
+
+@Configuration
+public class RedisRateLimiterConfig {
+
+    @Bean
+    public RedisRateLimiter redisRateLimiter() {
+        // Replenish rate: 50 requests per second. Burst capacity: 100 requests.
+        return new RedisRateLimiter(50, 100);
+    }
+
+    @Bean
+    @Primary
+    public KeyResolver ipKeyResolver() {
+        return exchange -> Mono.just(
+                Objects.requireNonNull(exchange.getRequest().getRemoteAddress()).getAddress().getHostAddress()
+        );
+    }
+}

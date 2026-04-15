@@ -1,0 +1,60 @@
+spring:
+  config:
+    activate:
+      on-profile: production
+  
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: ${REDIS_TIMEOUT:2000ms}
+      lettuce:
+        pool:
+          enabled: true
+          max-active: ${REDIS_POOL_MAX_ACTIVE:50}
+          max-idle: ${REDIS_POOL_MAX_IDLE:10}
+          min-idle: ${REDIS_POOL_MIN_IDLE:5}
+          max-wait: ${REDIS_POOL_MAX_WAIT:2000ms}
+          shutdown-timeout: 200ms
+
+logging:
+  level:
+    root: INFO
+    com.vigilant.gateway: INFO
+    org.springframework.cloud.gateway: WARN
+    org.springframework.data.redis: WARN
+    reactor.netty: WARN
+  file:
+    name: /var/log/vigilant/gateway.log
+    max-size: 50MB
+    max-history: 30
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+    min-response-size: 1024
+
+gateway:
+  version: ${GATEWAY_VERSION:1.0.0}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+spring.lifecycle:
+  timeout-per-shutdown-phase: 30s
