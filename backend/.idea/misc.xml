@@ -11,6 +11,7 @@
         <option value="$PROJECT_DIR$/audit-service/pom.xml" />
         <option value="$PROJECT_DIR$/feedback-service/pom.xml" />
         <option value="$PROJECT_DIR$/stream-aggregator/pom.xml" />
+        <option value="$PROJECT_DIR$/user-auth-service/pom.xml" />
       </list>
     </option>
   </component>
