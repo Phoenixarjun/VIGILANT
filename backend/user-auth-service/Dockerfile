@@ -5,12 +5,14 @@ WORKDIR /app
 # Install maven
 RUN apk add --no-cache maven
 
-# Copy pom and source
+# Copy ONLY the pom.xml first
 COPY pom.xml .
-COPY src ./src
-
-# Build with maven
+# Download all dependencies (This layer will now cache perfectly unless you change the pom.xml)
 RUN mvn dependency:go-offline -B
+
+# NOW copy the source code
+COPY src ./src
+# Build the jar
 RUN mvn package -DskipTests -B
 
 # Runtime stage
