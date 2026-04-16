@@ -1,6 +1,3 @@
--- VIGILANT User Auth Service Schema
--- Flyway migration V1
-
 CREATE TABLE users (
     id UUID PRIMARY KEY,
     email VARCHAR(255) NOT NULL UNIQUE,
