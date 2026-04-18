@@ -1,0 +1,98 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Home, Bell, Users, ChevronLeft, ChevronRight, PlaySquare } from "lucide-react";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+const Sidebar = () => {
+  const pathname = usePathname();
+  const { user } = useAuthStore();
+  const role = user?.role;
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // Determine elegant role text
+  let roleDisplayName = "Guest";
+  if (role === "ADMIN") roleDisplayName = "Administrator";
+  if (role === "INVESTIGATOR") roleDisplayName = "Investigator";
+  if (role === "MLE") roleDisplayName = "ML Engineer";
+  if (role === "OPS") roleDisplayName = "Operations";
+
+  const defaultLinks = [
+    { href: "/", label: "Dashboard", icon: Home },
+    { href: "/alerts", label: "Alerts", icon: Bell },
+  ];
+
+  const adminLinks = [
+    { href: "/admin/users", label: "User Management", icon: Users },
+  ];
+
+  const allLinks = role === "ADMIN" ? [...defaultLinks, ...adminLinks] : defaultLinks;
+
+  return (
+    <aside
+      className={`relative flex-shrink-0 flex flex-col border-r border-[var(--border)] bg-[var(--bg-surface)] transition-all duration-300 ${
+        isCollapsed ? "w-20" : "w-64"
+      }`}
+    >
+      <button
+        onClick={() => setIsCollapsed(!isCollapsed)}
+        className="absolute -right-3 top-6 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-sm hover:text-[var(--text-primary)] z-10 transition-colors"
+      >
+        {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+      </button>
+
+      <nav className="flex flex-col p-4 space-y-2 mt-4 flex-1">
+        {allLinks.map((link) => {
+          const isActive = pathname === link.href || pathname.startsWith(link.href + "/");
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`flex items-center rounded-lg py-3 font-medium transition-all ${
+                isCollapsed ? "justify-center px-0" : "px-4 gap-3"
+              } ${
+                isActive
+                  ? "bg-[var(--color-brand-accent)]/10 text-[var(--color-brand-accent)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              }`}
+              title={isCollapsed ? link.label : undefined}
+            >
+              <link.icon className="h-5 w-5 flex-shrink-0" />
+              {!isCollapsed && <span className="text-sm truncate">{link.label}</span>}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Role Badge Footer area */}
+      <div className={`p-4 border-t border-[var(--border)] transition-all flex items-center ${isCollapsed ? 'justify-center' : 'justify-start'}`}>
+        {isCollapsed ? (
+          <div className="w-8 h-8 rounded-full bg-[var(--bg-hover)] border border-[var(--border)] flex items-center justify-center text-[var(--text-secondary)]">
+            <span className="text-xs font-mono">{role?.substring(0, 1) || "?"}</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 w-full overflow-hidden">
+            <Avatar className="h-9 w-9 shrink-0">
+              <AvatarImage src={user?.avatarUrl || undefined} alt={user?.firstName} />
+              <AvatarFallback>{user?.firstName?.[0] || "U"}</AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col flex-1 overflow-hidden">
+              <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                {user?.firstName ? `${user.firstName} ${user.lastName}` : "User"}
+              </span>
+              <Badge variant="outline" className="mt-1 w-max bg-[var(--bg-main)] text-[var(--text-secondary)] border-[var(--border)] py-0.5 px-2 text-[10px] font-mono tracking-wider">
+                {roleDisplayName}
+              </Badge>
+            </div>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+};
+
+export default Sidebar;
