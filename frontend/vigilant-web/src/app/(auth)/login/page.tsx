@@ -11,14 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { loginSchema, type LoginFormData } from "@/config/schemas";
-import { useAuthStore } from "@/store/useAuthStore";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading, error, clearError } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string>("");
 
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -26,6 +26,12 @@ export default function LoginPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (error) {
+      setErrorMessage(error);
+    }
+  }, [error]);
 
   const {
     register,
@@ -36,13 +42,18 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
-    setAuthError(null);
+    setErrorMessage("");
     clearError();
     try {
-      await login(data);
-      router.push("/");
-    } catch {
-      setAuthError("Invalid email or password. Please try again.");
+      const requiresPasswordChange = await login(data);
+      if (requiresPasswordChange) {
+        router.push('/change-password');
+      } else {
+        router.push('/');
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Invalid email or password. Please try again.";
+      setErrorMessage(message);
     }
   };
 
@@ -83,10 +94,10 @@ export default function LoginPage() {
         </CardHeader>
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-5 px-8">
-            {(authError || error) && (
+            {errorMessage && (
               <div className="flex items-center gap-3 rounded-lg border border-[var(--color-status-error)]/20 bg-[var(--color-status-error)]/10 p-4 text-sm text-[var(--color-status-error)] animate-in fade-in slide-in-from-top-2">
                 <AlertCircle className="h-5 w-5 flex-shrink-0" />
-                <span className="font-medium">{authError || error}</span>
+                <span className="font-medium">{errorMessage}</span>
               </div>
             )}
             <div className="space-y-2.5 text-left">

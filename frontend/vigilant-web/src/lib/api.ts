@@ -26,12 +26,37 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    
+    if (status === 401) {
       Cookies.remove('auth_token');
       if (typeof window !== 'undefined') {
-        window.location.href = '/login';
+        const currentPath = window.location.pathname;
+        if (currentPath !== '/login') {
+          window.location.href = '/login';
+        }
       }
     }
-    return Promise.reject(error);
+    
+    let message = 'An error occurred';
+    
+    if (error.response?.data && typeof error.response.data === 'object') {
+      const data = error.response.data as Record<string, unknown>;
+      if ('message' in data && typeof data.message === 'string') {
+        message = data.message;
+      }
+    } else if (error.message) {
+      message = error.message;
+    }
+    
+    if (status === 401) {
+      message = 'Invalid email or password';
+    } else if (status === 403) {
+      message = 'Access denied';
+    } else if (!message || message === 'An error occurred') {
+      message = 'Request failed. Please try again.';
+    }
+    
+    return Promise.reject(new Error(message));
   }
 );

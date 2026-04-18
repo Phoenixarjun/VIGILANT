@@ -111,8 +111,8 @@ services:
       - --advertise-kafka-addr internal://vigilant-redpanda:29092,external://localhost:9092
     ports:
       - "9092:9092"
-      - "8081:8081"      # Schema Registry
-      - "8082:8082"      # REST Proxy
+      - "8091:8081"      # Schema Registry
+      - "8092:8082"      # REST Proxy
 
   # 8. Redpanda Console (Kafka UI)
   redpanda-console:
