@@ -173,7 +173,7 @@ spring:
         shutdown-timeout: ${REDIS_POOL_SHUTDOWN_TIMEOUT:200ms}
 
 server:
-  port: ${SERVER_PORT:8100}
+  port: ${SERVER_PORT:8081}
   shutdown: graceful
   error:
     include-message: always

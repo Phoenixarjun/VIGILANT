@@ -8,19 +8,26 @@ export const loginSchema = z.object({
 
 export type LoginFormData = z.infer<typeof loginSchema>;
 
-export const registerSchema = z
+export const changePasswordSchema = z
   .object({
-    email: z.string().email("Invalid email format"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
+    newPassword: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
-    role: z.enum(["ADMIN", "INVESTIGATOR", "MLE", "OPS"]),
   })
-  .refine((data) => data.password === data.confirmPassword, {
+  .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
 
-export type RegisterFormData = z.infer<typeof registerSchema>;
+export type ChangePasswordFormData = z.infer<typeof changePasswordSchema>;
+
+export const provisionUserSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  emailPrefix: z.string().min(1, "Email prefix is required").regex(/^[a-zA-Z0-9.-]+$/, "Invalid email prefix"),
+  role: z.enum(["ADMIN", "INVESTIGATOR", "MLE", "OPS"]),
+});
+
+export type ProvisionUserFormData = z.infer<typeof provisionUserSchema>;
 
 export const roleOptions: { label: string; value: UserRole }[] = [
   { label: "Administrator", value: "ADMIN" },
@@ -28,3 +35,22 @@ export const roleOptions: { label: string; value: UserRole }[] = [
   { label: "ML Engineer", value: "MLE" },
   { label: "Operations", value: "OPS" },
 ];
+
+export const editUserSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  role: z.enum(["ADMIN", "INVESTIGATOR", "MLE", "OPS"]),
+  accountStatus: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"]),
+  avatarUrl: z.string().url("Must be a valid URL").optional().or(z.literal('')),
+});
+
+export type EditUserFormData = z.infer<typeof editUserSchema>;
+
+export const profileSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  phoneNumber: z.string().optional(),
+  avatarUrl: z.string().url("Must be a valid URL").optional().or(z.literal('')),
+});
+
+export type ProfileFormData = z.infer<typeof profileSchema>;

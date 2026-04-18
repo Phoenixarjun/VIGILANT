@@ -52,7 +52,7 @@ RUN chown -R appuser:appgroup /app
 USER appuser
 
 # Expose the gateway port
-EXPOSE 8080
+EXPOSE 8081
 
 # Set JVM options for optimal performance
 ENV JAVA_OPTS="-Xms512m -Xmx1024m \
@@ -65,12 +65,12 @@ ENV JAVA_OPTS="-Xms512m -Xmx1024m \
 
 # Set gateway specific environment variables
 ENV SPRING_PROFILES_ACTIVE=production
-ENV SERVER_PORT=8080
+ENV SERVER_PORT=8081
 ENV JAVA_TOOL_OPTIONS="-Djava.security.egd=file:/dev/./urandom"
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD curl -f http://localhost:8080/actuator/health || exit 1
+    CMD curl -f http://localhost:8081/actuator/health || exit 1
 
 # Application entrypoint
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
