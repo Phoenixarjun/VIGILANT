@@ -1,0 +1,47 @@
+[
+  {
+    "id": "VEL-001",
+    "name": "High Value Transaction",
+    "category": "velocity",
+    "condition": { "field": "amount", "operator": "gt", "value": 10000 },
+    "severity": 2,
+    "action": 3,
+    "description": "Transaction exceeds $10,000 - immediate BLOCK"
+  },
+  {
+    "id": "VEL-002",
+    "name": "Velocity Burst",
+    "category": "velocity",
+    "condition": { "field": "transaction_count_24h", "operator": "gt", "value": 10 },
+    "severity": 1,
+    "action": 1,
+    "description": "More than 10 transactions in 24 hours"
+  },
+  {
+    "id": "ACC-001",
+    "name": "New Account",
+    "category": "account",
+    "condition": { "field": "account_age_days", "operator": "lt", "value": 7 },
+    "severity": 2,
+    "action": 2,
+    "description": "Account less than 7 days old"
+  },
+  {
+    "id": "RISK-001",
+    "name": "High Chargeback Rate",
+    "category": "risk",
+    "condition": { "field": "historical_chargeback_rate", "operator": "gt", "value": 0.1 },
+    "severity": 3,
+    "action": 3,
+    "description": "Chargeback rate > 10% - CRITICAL"
+  },
+  {
+    "id": "RISK-002",
+    "name": "New Profile Spike",
+    "category": "risk",
+    "condition": { "field": "is_new_profile", "operator": "eq", "value": true },
+    "severity": 0,
+    "action": 0,
+    "description": "First transaction for new profile"
+  }
+]
