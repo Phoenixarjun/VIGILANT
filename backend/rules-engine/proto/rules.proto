@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package vigilant;
+
+option go_package = "github.com/vigilant/rules-engine/proto";
+
+import "google/protobuf/timestamp.proto";
+
+service RulesEngine {
+  rpc Evaluate(EvaluateRequest) returns (EvaluateResponse);
+}
+
+message EvaluateRequest {
+  string transaction_id = 1;
+  string user_id = 2;
+  double amount = 3;
+  string currency = 4;
+  string device_id = 5;
+  Features features = 10;
+}
+
+message Features {
+  double total_spent_30d = 1;
+  int32 transaction_count_24h = 2;
+  int32 account_age_days = 3;
+  double historical_chargeback_rate = 4;
+  bool is_new_profile = 5;
+}
+
+message EvaluateResponse {
+  string transaction_id = 1;
+  Decision decision = 2;
+  int32 risk_score = 3;
+  repeated RuleTrigger triggered_rules = 4;
+  google.protobuf.Timestamp evaluated_at = 5;
+}
+
+message RuleTrigger {
+  string rule_id = 1;
+  string rule_name = 2;
+  Severity severity = 3;
+  string reason = 4;
+}
+
+enum Decision {
+  ALLOW = 0;
+  CHALLENGE = 1;
+  REVIEW = 2;
+  BLOCK = 3;
+}
+
+enum Severity {
+  LOW = 0;
+  MEDIUM = 1;
+  HIGH = 2;
+  CRITICAL = 3;
+}
+
+enum Action {
+  ALLOW_ACTION = 0;
+  CHALLENGE_ACTION = 1;
+  REVIEW_ACTION = 2;
+  BLOCK_ACTION = 3;
+}
