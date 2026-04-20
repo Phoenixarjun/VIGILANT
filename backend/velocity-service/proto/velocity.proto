@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package vigilant;
+
+option go_package = "github.com/vigilant/velocity-service/proto";
+
+service VelocityService {
+  rpc CheckVelocity(VelocityRequest) returns (VelocityResponse);
+}
+
+message VelocityRequest {
+  string user_id = 1;
+  double amount = 2;
+  int64 timestamp_ms = 3;
+  int32 window_seconds = 4;
+  string transaction_id = 5;
+}
+
+message VelocityResponse {
+  bool allowed = 1;
+  int32 transaction_count = 2;
+  double total_spend = 3;
+  int32 remaining_quota = 4;
+}
