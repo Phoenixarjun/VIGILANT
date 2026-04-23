@@ -41,7 +41,7 @@ export default function DashboardLayout({
       <Navbar />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
-        <main className="flex-1 overflow-y-auto flex flex-col bg-[var(--bg-main)]">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col bg-[var(--bg-main)]">
           <div className="flex-1 p-6">
             {children}
           </div>

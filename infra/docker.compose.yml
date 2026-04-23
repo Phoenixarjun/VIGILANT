@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ==========================================
   # 🗄️ RELATIONAL DATABASES (POSTGRESQL)
@@ -72,6 +70,11 @@ services:
     volumes:
       - valkey_orchestrator_data:/data
     command: ["valkey-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
   # 5. Velocity State Cache (For Go Velocity Service - Lua Scripts)
   valkey-velocity:
@@ -82,6 +85,11 @@ services:
     volumes:
       - valkey_velocity_data:/data
     command: ["valkey-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
   # 6. Online Feature Store (For Python Feature Service)
   valkey-features:
@@ -92,6 +100,11 @@ services:
     volumes:
       - valkey_features_data:/data
     command: ["valkey-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
   # ==========================================
   # 🚀 EVENT STREAMING (REDPANDA)
@@ -105,14 +118,14 @@ services:
       - redpanda
       - start
       - --mode dev-container
-      - --smp 1          # Restrict to 1 CPU core
-      - --memory 1G      # Restrict to 1GB RAM to save laptop memory
+      - --smp 1
+      - --memory 1G
       - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
       - --advertise-kafka-addr internal://vigilant-redpanda:29092,external://localhost:9092
     ports:
       - "9092:9092"
-      - "8091:8081"      # Schema Registry
-      - "8092:8082"      # REST Proxy
+      - "8091:8081"
+      - "8092:8082"
 
   # 8. Redpanda Console (Kafka UI)
   redpanda-console:
@@ -123,7 +136,8 @@ services:
     environment:
       KAFKA_BROKERS: vigilant-redpanda:29092 
     depends_on:
-      - redpanda
+      redpanda:
+        condition: service_started
 
   # 9. RedisInsight (UI to view Valkey Data)
   redisinsight:
@@ -144,8 +158,8 @@ services:
     container_name: vigilant-elasticsearch
     environment:
       - discovery.type=single-node
-      - xpack.security.enabled=false # Disabled for local dev to avoid SSL cert headaches
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m # CRITICAL: Prevents ES from eating all laptop RAM
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
     ports:
       - "9200:9200"
     volumes:
@@ -160,8 +174,8 @@ services:
       NEO4J_server_memory_heap_initial__size: 512M
       NEO4J_server_memory_heap_max__size: 512M
     ports:
-      - "7474:7474" # HTTP UI
-      - "7687:7687" # Bolt Protocol
+      - "7474:7474"
+      - "7687:7687"
     volumes:
       - neo4j_data:/data
 
@@ -170,10 +184,173 @@ services:
     image: qdrant/qdrant:latest
     container_name: vigilant-qdrant
     ports:
-      - "6333:6333" # REST API
-      - "6334:6334" # gRPC
+      - "6333:6333"
+      - "6334:6334"
     volumes:
       - qdrant_data:/qdrant/storage
+
+  # ==========================================
+  # 🔐 USER AUTH SERVICE (JAVA SPRING BOOT)
+  # ==========================================
+
+  user-auth-service:
+    build:
+      context: ../backend/user-auth-service
+      dockerfile: Dockerfile
+    container_name: vigilant-user-auth-service
+    ports:
+      - "8101:8101"
+    environment:
+      - SERVER_PORT=8101
+      - SPRING_PROFILES_ACTIVE=local
+      - DB_HOST=vigilant-db-auth
+      - DB_PORT=5432
+      - DB_NAME=auth_db
+      - DB_USER=auth_admin
+      - DB_PASSWORD=auth_password
+      - SPRING_DATA_REDIS_HOST=valkey-orchestrator
+      - SPRING_DATA_REDIS_PORT=6379
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      valkey-orchestrator:
+        condition: service_started
+
+  # ==========================================
+  # 🎯 FEATURE SERVICE (PYTHON FASTAPI)
+  # ==========================================
+
+  feature-service:
+    build:
+      context: ../backend/feature-service
+      dockerfile: Dockerfile
+    container_name: vigilant-feature-service
+    ports:
+      - "8102:8102"
+    environment:
+      - VALKEY_URL=redis://vigilant-valkey-features:6379/0
+    depends_on:
+      valkey-features:
+        condition: service_started
+
+  # ==========================================
+  # ⚖️ RULES SERVICE (GO gRPC)
+  # ==========================================
+
+  rules-service:
+    build:
+      context: ../backend/rules-engine
+      dockerfile: Dockerfile
+    container_name: vigilant-rules-service
+    ports:
+      - "50051:50051"
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ==========================================
+  # 🚀 VELOCITY SERVICE (GO gRPC)
+  # ==========================================
+
+  velocity-service:
+    build:
+      context: ../backend/velocity-service
+      dockerfile: Dockerfile
+    container_name: vigilant-velocity-service
+    ports:
+      - "50052:50052"
+    environment:
+      - VALKEY_VELOCITY_URL=redis://vigilant-valkey-velocity:6379/0
+    depends_on:
+      valkey-velocity:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ==========================================
+  # ⚙️ RISK ORCHESTRATOR (GO)
+  # ==========================================
+
+  risk-orchestrator:
+    build:
+      context: ../backend/risk-orchestrator
+      dockerfile: Dockerfile
+    container_name: vigilant-risk-orchestrator
+    ports:
+      - "8087:8080"
+    environment:
+      - PORT=8080
+      - FEATURE_SERVICE_URL=http://feature-service:8102
+      - VELOCITY_SERVICE_ADDR=velocity-service:50052
+      - RULES_SERVICE_ADDR=rules-service:50051
+    depends_on:
+      feature-service:
+        condition: service_started
+      velocity-service:
+        condition: service_started
+      rules-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ==========================================
+  # 🌐 API GATEWAY (SPRING BOOT)
+  # ==========================================
+
+  api-gateway:
+    build:
+      context: ../backend/api-gateway
+      dockerfile: Dockerfile
+    container_name: vigilant-api-gateway
+    ports:
+      - "8081:8081"
+    environment:
+      - SERVER_PORT=8081
+      - SPRING_PROFILES_ACTIVE=local
+      - AUTH_SERVICE_URL=http://user-auth-service:8101
+      - RISK_ORCHESTRATOR_URL=http://risk-orchestrator:8080
+      - SIMULATION_SERVICE_URL=http://simulation-service:8082
+      - SPRING_DATA_REDIS_HOST=valkey-orchestrator
+      - SPRING_DATA_REDIS_PORT=6379
+      - USER_SERVICE_URL=http://user-auth-service:8101
+    depends_on:
+      user-auth-service:
+        condition: service_started
+      risk-orchestrator:
+        condition: service_started
+      valkey-orchestrator:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8081/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ==========================================
+  # 🎲 CHAOS SIMULATOR (GO)
+  # ==========================================
+
+  simulation-service:
+    build:
+      context: ../backend/simulation-service
+      dockerfile: Dockerfile
+    container_name: vigilant-simulation-service
+    ports:
+      - "8082:8082"
+    environment:
+      - PORT=8082
+      - API_GATEWAY_URL=http://api-gateway:8081
+    depends_on:
+      api-gateway:
+        condition: service_started
 
 # ==========================================
 # 💾 PERSISTENT VOLUMES

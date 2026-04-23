@@ -20,6 +20,7 @@ func NewHttpHandler(orch *orchestrator.Orchestrator) *HttpHandler {
 
 func (h *HttpHandler) RegisterRoutes(r *chi.Mux) {
 	r.Post("/api/v1/risk/evaluate", h.HandleEvaluate)
+	r.Post("/api/v1/transactions", h.HandleEvaluate)
 	r.Get("/health", h.HandleHealth)
 }
 
