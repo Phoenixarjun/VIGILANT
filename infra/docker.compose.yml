@@ -25,6 +25,7 @@ services:
   postgres-orchestrator:
     image: postgres:16-alpine
     container_name: vigilant-db-orchestrator
+    command: ["postgres", "-c", "wal_level=logical"]
     environment:
       POSTGRES_USER: saga_admin
       POSTGRES_PASSWORD: saga_password
@@ -38,6 +39,27 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  # ==========================================
+  # CDC (DEBEZIUM)
+  # ==========================================
+
+  debezium-connect:
+    image: debezium/connect:2.4
+    container_name: vigilant-debezium-connect
+    ports:
+      - "8083:8083"
+    environment:
+      - BOOTSTRAP_SERVERS=redpanda:29092
+      - GROUP_ID=1
+      - CONFIG_STORAGE_TOPIC=my_connect_configs
+      - OFFSET_STORAGE_TOPIC=my_connect_offsets
+      - STATUS_STORAGE_TOPIC=my_connect_statuses
+    depends_on:
+      postgres-orchestrator:
+        condition: service_started
+      redpanda:
+        condition: service_started
 
   # 3. Audit Base Ledger (For Java Audit Service)
   postgres-audit:
@@ -288,7 +310,10 @@ services:
       - FEATURE_SERVICE_URL=http://feature-service:8102
       - VELOCITY_SERVICE_ADDR=velocity-service:50052
       - RULES_SERVICE_ADDR=rules-service:50051
+      - DB_URL=postgres://saga_admin:saga_password@postgres-orchestrator:5432/saga_db?sslmode=disable
     depends_on:
+      postgres-orchestrator:
+        condition: service_healthy
       feature-service:
         condition: service_started
       velocity-service:

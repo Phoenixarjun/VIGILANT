@@ -9,6 +9,7 @@ import (
 	"github.com/vigilant/risk-orchestrator/internal/clients"
 	"github.com/vigilant/risk-orchestrator/internal/domain"
 	"github.com/vigilant/risk-orchestrator/internal/models"
+	"github.com/vigilant/risk-orchestrator/internal/repository"
 	pb "github.com/vigilant/risk-orchestrator/proto"
 )
 
@@ -20,17 +21,20 @@ type Orchestrator struct {
 	featureClient  *clients.FeatureClient
 	velocityClient *clients.VelocityClient
 	rulesClient    *clients.RulesClient
+	outboxRepo     *repository.OutboxRepository
 }
 
 func NewOrchestrator(
 	featureClient *clients.FeatureClient,
 	velocityClient *clients.VelocityClient,
 	rulesClient *clients.RulesClient,
+	outboxRepo *repository.OutboxRepository,
 ) *Orchestrator {
 	return &Orchestrator{
 		featureClient:  featureClient,
 		velocityClient: velocityClient,
 		rulesClient:    rulesClient,
+		outboxRepo:     outboxRepo,
 	}
 }
 
@@ -130,24 +134,43 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 				"transaction_id", req.TransactionID,
 			)
 		}
-		return &models.RiskResponse{
+		resp := &models.RiskResponse{
 			TransactionID:  req.TransactionID,
 			Decision:       decision,
 			RiskScore:      0,
 			TriggeredRules: []models.RuleTrigger{},
 			EvaluatedAt:    time.Now().UTC(),
 			Errors:         collectErrors(featureErr, velocityErr),
-		}, nil
+		}
+		o.writeToOutbox(ctx, resp)
+		return resp, nil
 	}
 
-	return &models.RiskResponse{
+	resp := &models.RiskResponse{
 		TransactionID:  rulesResp.TransactionId,
 		Decision:       rulesResp.Decision.String(),
 		RiskScore:      int(rulesResp.RiskScore),
 		TriggeredRules: convertRuleTriggers(rulesResp.TriggeredRules),
 		EvaluatedAt:    rulesResp.EvaluatedAt.AsTime().UTC(),
 		Errors:         collectErrors(featureErr, velocityErr),
-	}, nil
+	}
+	o.writeToOutbox(ctx, resp)
+	return resp, nil
+}
+
+func (o *Orchestrator) writeToOutbox(ctx context.Context, resp *models.RiskResponse) {
+	if o.outboxRepo != nil {
+		go func() {
+			bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := o.outboxRepo.InsertOutboxEvent(bgCtx, "RiskDecision", resp.TransactionID, resp); err != nil {
+				slog.Error("failed to write outbox event - DATA LOSS WARNING",
+					"error", err,
+					"transaction_id", resp.TransactionID,
+				)
+			}
+		}()
+	}
 }
 
 func (o *Orchestrator) evaluateRules(ctx context.Context, req *models.RiskRequest, payload *models.EnrichedPayload) (*pb.EvaluateResponse, error) {
