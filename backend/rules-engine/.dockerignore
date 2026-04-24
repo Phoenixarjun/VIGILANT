@@ -1,0 +1,89 @@
+# =============================================================================
+# .dockerignore — Rules Engine
+# Prevents local build artifacts, secrets, and dev tooling from leaking into
+# the Docker build context, keeping builds fast and images clean.
+# =============================================================================
+
+# ── Version control ──────────────────────────────────────────────────────────
+.git
+.gitignore
+.gitattributes
+.github
+
+# ── IDE / Editor tooling ─────────────────────────────────────────────────────
+.vscode
+.idea
+*.iml
+.editorconfig
+.DS_Store
+Thumbs.db
+
+# ── Docker meta files (prevent recursive context confusion) ──────────────────
+Dockerfile*
+.dockerignore
+docker-compose*.yml
+docker-compose*.yaml
+
+# ── Local compiled binaries (we compile inside Docker) ───────────────────────
+*.exe
+*.dll
+*.so
+*.dylib
+/bin/
+/dist/
+/out/
+
+# ── Go toolchain caches and test artifacts ───────────────────────────────────
+vendor/
+*.test
+*.out
+coverage.txt
+coverage.html
+*.prof
+*.bench
+
+# ── Secrets & environment files ──────────────────────────────────────────────
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+
+# ── Documentation and project meta ───────────────────────────────────────────
+README*
+LICENCE*
+LICENSE*
+CHANGELOG*
+CONTRIBUTING*
+docs/
+*.md
+
+# ── CI configuration ─────────────────────────────────────────────────────────
+.github/
+.gitlab-ci.yml
+Jenkinsfile
+.circleci/
+.travis.yml
+
+# ── Kubernetes / Helm / Terraform (infra, not needed in image) ───────────────
+k8s/
+helm/
+terraform/
+*.tf
+*.tfvars
+
+# ── Test directories ─────────────────────────────────────────────────────────
+*_test.go
+tests/
+testdata/
+mocks/
+
+# ── Temporary and log files ───────────────────────────────────────────────────
+*.log
+*.tmp
+*.swp
+*.bak
+tmp/
+temp/

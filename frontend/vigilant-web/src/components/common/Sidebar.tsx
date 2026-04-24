@@ -28,6 +28,7 @@ const Sidebar = () => {
 
   const adminLinks = [
     { href: "/admin/users", label: "User Management", icon: Users },
+    { href: "/admin/simulator", label: "Chaos Simulator", icon: PlaySquare },
   ];
 
   const allLinks = role === "ADMIN" ? [...defaultLinks, ...adminLinks] : defaultLinks;

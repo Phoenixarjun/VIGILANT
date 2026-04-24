@@ -4,9 +4,6 @@
 .gitattributes
 
 # Maven
-.mvn/
-mvnw
-mvnw.cmd
 target/
 
 # Gradle
