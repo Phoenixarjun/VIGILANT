@@ -377,6 +377,32 @@ services:
       api-gateway:
         condition: service_started
 
+  # ==========================================
+  # 📒 AUDIT SERVICE (JAVA SPRING BOOT)
+  # ==========================================
+
+  audit-service:
+    build:
+      context: ../backend/audit-service
+      dockerfile: Dockerfile
+    container_name: vigilant-audit-service
+    ports:
+      - "8103:8103"
+    environment:
+      - SERVER_PORT=8103
+      - SPRING_PROFILES_ACTIVE=local
+      - DB_HOST=vigilant-db-audit
+      - DB_PORT=5432
+      - DB_NAME=audit_db
+      - DB_USER=audit_admin
+      - DB_PASSWORD=audit_password
+      - KAFKA_BOOTSTRAP_SERVERS=vigilant-redpanda:29092
+    depends_on:
+      postgres-audit:
+        condition: service_healthy
+      redpanda:
+        condition: service_started
+
 # ==========================================
 # 💾 PERSISTENT VOLUMES
 # ==========================================

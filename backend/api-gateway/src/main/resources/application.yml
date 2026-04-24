@@ -66,9 +66,9 @@ spring:
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
             
             - id: audit-service
-              uri: ${AUDIT_SERVICE_URL:http://audit-service:8084}
+              uri: ${AUDIT_SERVICE_URL:http://audit-service:8103}
               predicates:
-                - Path=/api/v1/audit/**
+                - Path=/api/v1/audits/**
               metadata:
                 response-timeout: 5000
                 connect-timeout: 2000
