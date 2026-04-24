@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"log/slog"
 	"net/http"
 	"os"
@@ -11,9 +12,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	_ "github.com/lib/pq"
 	"github.com/vigilant/risk-orchestrator/internal/clients"
 	"github.com/vigilant/risk-orchestrator/internal/handlers"
 	"github.com/vigilant/risk-orchestrator/internal/orchestrator"
+	"github.com/vigilant/risk-orchestrator/internal/repository"
 )
 
 func main() {
@@ -23,6 +26,29 @@ func main() {
 	velocityAddr := getEnv("VELOCITY_SERVICE_ADDR", "velocity-service:50052")
 	rulesAddr := getEnv("RULES_SERVICE_ADDR", "rules-service:50051")
 	serverPort := getEnv("PORT", "8080")
+	dbURL := getEnv("DB_URL", "")
+
+	var db *sql.DB
+	var outboxRepo *repository.OutboxRepository
+	var err error
+
+	if dbURL != "" {
+		db, err = sql.Open("postgres", dbURL)
+		if err != nil {
+			slog.Error("failed to open database connection", "error", err)
+			os.Exit(1)
+		}
+		if err = db.Ping(); err != nil {
+			slog.Error("failed to ping database", "error", err)
+			os.Exit(1)
+		}
+		if err = repository.InitOutboxSchema(context.Background(), db); err != nil {
+			slog.Error("failed to initialize outbox schema", "error", err)
+			os.Exit(1)
+		}
+		outboxRepo = repository.NewOutboxRepository(db)
+		slog.Info("connected to postgres-orchestrator database")
+	}
 
 	featureClient := clients.NewFeatureClient(featureURL)
 	defer featureClient.Close()
@@ -41,7 +67,7 @@ func main() {
 	}
 	defer rulesClient.Close()
 
-	orch := orchestrator.NewOrchestrator(featureClient, velocityClient, rulesClient)
+	orch := orchestrator.NewOrchestrator(featureClient, velocityClient, rulesClient, outboxRepo)
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
@@ -79,6 +105,12 @@ func main() {
 
 	if err := server.Shutdown(ctx); err != nil {
 		slog.Error("server forced to shutdown", "error", err)
+	}
+
+	if db != nil {
+		if err := db.Close(); err != nil {
+			slog.Error("failed to close database connection", "error", err)
+		}
 	}
 
 	slog.Info("server exited")
