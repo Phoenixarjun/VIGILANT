@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
+	"time"
 )
 
 type FeatureClient struct {
@@ -29,8 +31,14 @@ type FeatureResponse struct {
 
 func NewFeatureClient(url string) *FeatureClient {
 	return &FeatureClient{
-		client: &http.Client{},
-		url:    url,
+		client: &http.Client{
+			Transport: &http.Transport{
+				DialContext: (&net.Dialer{
+					Timeout: 500 * time.Millisecond,
+				}).DialContext,
+			},
+		},
+		url: url,
 	}
 }
 

@@ -22,6 +22,8 @@ func (x *VelocityRequest) Reset() {
 	*x = VelocityRequest{}
 }
 
+func (x *VelocityRequest) ProtoMessage() {}
+
 func (x *VelocityRequest) GetUserId() string {
 	return x.UserId
 }
@@ -52,6 +54,8 @@ type VelocityResponse struct {
 func (x *VelocityResponse) Reset() {
 	*x = VelocityResponse{}
 }
+
+func (x *VelocityResponse) ProtoMessage() {}
 
 func (x *VelocityResponse) GetAllowed() bool {
 	return x.Allowed
