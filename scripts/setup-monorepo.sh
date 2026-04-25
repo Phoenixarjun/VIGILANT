@@ -79,10 +79,10 @@ generate_java_service "stream-aggregator" "web,kafka,kafka-streams,data-redis,ac
 echo "🧱 Creating placeholder directories for Go and Python services..."
 
 # Go Services (Hot Path)
-mkdir -p risk-orchestrator velocity-service rules-engine
+mkdir -p risk-orchestrator velocity-service rules-engine 
 
 # Python Services (ML & AI)
-mkdir -p feature-service model-management ai-agent-service
+mkdir -p feature-service model-management ai-agent-service ml-service
 
 # Triton (C++)
 mkdir -p ml-inference-server
