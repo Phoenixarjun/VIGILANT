@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: stream-aggregator
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:redpanda:29092}
+  data:
+    redis:
+      host: ${REDIS_HOST:valkey-velocity}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: ${SERVER_PORT:8104}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.vigilant.stream_aggregator: DEBUG
+    org.springframework.kafka: WARN
+    org.springframework.data.redis: DEBUG

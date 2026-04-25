@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/vigilant/velocity-service/internal/cache"
@@ -18,6 +19,8 @@ func NewVelocityHandler(client *cache.VelocityClient) *VelocityHandler {
 }
 
 func (h *VelocityHandler) CheckVelocity(ctx context.Context, req *pb.VelocityRequest) (*pb.VelocityResponse, error) {
+	log.Printf("CheckVelocity called with: %+v", req)
+
 	windowSec := req.WindowSeconds
 	if windowSec <= 0 {
 		windowSec = 900

@@ -311,6 +311,8 @@ services:
       - VELOCITY_SERVICE_ADDR=velocity-service:50052
       - RULES_SERVICE_ADDR=rules-service:50051
       - DB_URL=postgres://saga_admin:saga_password@postgres-orchestrator:5432/saga_db?sslmode=disable
+      - ORCHESTRATOR_REQUEST_TIMEOUT_MS=1000
+      - ORCHESTRATOR_INIT_TIMEOUT_MS=30000
     depends_on:
       postgres-orchestrator:
         condition: service_healthy
@@ -402,6 +404,34 @@ services:
         condition: service_healthy
       redpanda:
         condition: service_started
+
+# ==========================================
+  # 🎒 STREAM AGGREGATOR (JAVA SPRING BOOT)
+  # ==========================================
+
+  stream-aggregator:
+    build:
+      context: ../backend/stream-aggregator
+      dockerfile: Dockerfile
+    container_name: vigilant-stream-aggregator
+    ports:
+      - "8104:8104"
+    environment:
+      - SERVER_PORT=8104
+      - SPRING_PROFILES_ACTIVE=local
+      - KAFKA_BOOTSTRAP_SERVERS=vigilant-redpanda:29092
+      - REDIS_HOST=vigilant-valkey-velocity
+      - REDIS_PORT=6379
+    depends_on:
+      redpanda:
+        condition: service_started
+      valkey-velocity:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8104/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
 # ==========================================
 # 💾 PERSISTENT VOLUMES

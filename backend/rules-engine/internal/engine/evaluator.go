@@ -25,7 +25,6 @@ func (e *Evaluator) Evaluate(ctx context.Context, req *proto.EvaluateRequest) (*
 	features := req.Features
 	riskScore := 0
 	var triggeredRules []*proto.RuleTrigger
-	decision := proto.Decision(0)
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -56,41 +55,63 @@ func (e *Evaluator) Evaluate(ctx context.Context, req *proto.EvaluateRequest) (*
 
 	for result := range results {
 		for _, trigger := range result.triggered {
-			triggeredRules = append(triggeredRules, trigger)
-			riskScore += int(trigger.Severity.Score())
+			triggeredRules = append(triggeredRules, trigger.proto)
+			riskScore += trigger.severity.Score()
 		}
 
 		if result.forcedBlock {
 			cancel()
-			decision = proto.Decision(3)
 			return &proto.EvaluateResponse{
 				TransactionId:  req.TransactionId,
-				Decision:       decision,
+				Decision:       string(proto.DecisionBlock),
 				RiskScore:      int32(riskScore),
 				TriggeredRules: triggeredRules,
 			}, nil
 		}
 	}
 
+	var decisionStr string
 	if riskScore >= 100 {
-		decision = proto.Decision(3)
+		decisionStr = string(proto.DecisionBlock)
 	} else if riskScore >= 50 {
-		decision = proto.Decision(2)
+		decisionStr = string(proto.DecisionChallenge)
 	} else if riskScore >= 25 {
-		decision = proto.Decision(1)
+		decisionStr = string(proto.DecisionChallenge)
+	} else {
+		decisionStr = string(proto.DecisionAllow)
 	}
 
 	return &proto.EvaluateResponse{
 		TransactionId:  req.TransactionId,
-		Decision:       decision,
+		Decision:       decisionStr,
 		RiskScore:      int32(riskScore),
 		TriggeredRules: triggeredRules,
 	}, nil
 }
 
+type triggeredRule struct {
+	proto    *proto.RuleTrigger
+	severity domain.Severity
+}
+
 type categoryResult struct {
-	triggered   []*proto.RuleTrigger
+	triggered   []triggeredRule
 	forcedBlock bool
+}
+
+func severityToString(s domain.Severity) string {
+	switch s {
+	case domain.SeverityLow:
+		return string(proto.SeverityInfo)
+	case domain.SeverityMedium:
+		return string(proto.SeverityWarning)
+	case domain.SeverityHigh:
+		return string(proto.SeverityCritical)
+	case domain.SeverityCritical:
+		return string(proto.SeverityCritical)
+	default:
+		return string(proto.SeverityInfo)
+	}
 }
 
 func (e *Evaluator) evaluateCategory(amount float64, features *proto.Features, category string, rules []domain.Rule) *categoryResult {
@@ -98,11 +119,14 @@ func (e *Evaluator) evaluateCategory(amount float64, features *proto.Features, c
 
 	for _, rule := range rules {
 		if e.evaluateCondition(amount, features, rule.Condition) {
-			trigger := &proto.RuleTrigger{
-				RuleId:   rule.ID,
-				RuleName: rule.Name,
-				Severity: proto.Severity(rule.Severity),
-				Reason:   rule.Description,
+			trigger := triggeredRule{
+				proto: &proto.RuleTrigger{
+					RuleId:   rule.ID,
+					RuleName: rule.Name,
+					Severity: severityToString(rule.Severity),
+					Reason:   rule.Description,
+				},
+				severity: rule.Severity,
 			}
 			result.triggered = append(result.triggered, trigger)
 

@@ -4,14 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/connectivity"
 	"google.golang.org/grpc/credentials/insecure"
 
 	"github.com/vigilant/risk-orchestrator/internal/domain"
-	pb "github.com/vigilant/risk-orchestrator/proto"
 )
 
 type CircuitState int
@@ -81,11 +82,41 @@ func (cb *CircuitBreaker) GetState() CircuitState {
 	return cb.state
 }
 
+type EvaluateRequest struct {
+	TransactionId string    `json:"transaction_id"`
+	UserId        string    `json:"user_id"`
+	Amount        float64   `json:"amount"`
+	Currency      string    `json:"currency"`
+	DeviceId      string    `json:"device_id"`
+	Features      *Features `json:"features"`
+}
+
+type Features struct {
+	TotalSpent30D            float64 `json:"total_spent_30d"`
+	TransactionCount24H      int32   `json:"transaction_count_24h"`
+	AccountAgeDays           int32   `json:"account_age_days"`
+	HistoricalChargebackRate float64 `json:"historical_chargeback_rate"`
+	IsNewProfile             bool    `json:"is_new_profile"`
+}
+
+type EvaluateResponse struct {
+	TransactionId  string         `json:"transaction_id"`
+	Decision       string         `json:"decision"`
+	RiskScore      int32          `json:"risk_score"`
+	TriggeredRules []*RuleTrigger `json:"triggered_rules"`
+}
+
+type RuleTrigger struct {
+	RuleId   string `json:"rule_id"`
+	RuleName string `json:"rule_name"`
+	Severity string `json:"severity"`
+	Reason   string `json:"reason"`
+}
+
 type RulesClient struct {
-	conn   *grpc.ClientConn
-	addr   string
-	cb     *CircuitBreaker
-	client pb.RulesEngineClient
+	conn *grpc.ClientConn
+	addr string
+	cb   *CircuitBreaker
 }
 
 func NewRulesClient(addr string) (*RulesClient, error) {
@@ -98,32 +129,74 @@ func NewRulesClient(addr string) (*RulesClient, error) {
 func (c *RulesClient) Connect(ctx context.Context) error {
 	opts := []grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithBlock(),
-		grpc.WithTimeout(50 * time.Millisecond),
+		grpc.WithDefaultCallOptions(grpc.CallCustomCodec(JsonCodec)),
 	}
 
 	conn, err := grpc.DialContext(ctx, c.addr, opts...)
 	if err != nil {
-		return fmt.Errorf("failed to connect to rules engine: %w", err)
+		return fmt.Errorf("failed to dial rules engine: %w", err)
 	}
 
 	c.conn = conn
-	c.client = pb.NewRulesEngineClient(conn)
 	return nil
 }
 
-func (c *RulesClient) Evaluate(ctx context.Context, req *pb.EvaluateRequest) (*pb.EvaluateResponse, error) {
+func (c *RulesClient) Init(ctx context.Context) error {
+	slog.Info("rules client: starting connection", "addr", c.addr)
+
+	if err := c.Connect(ctx); err != nil {
+		slog.Error("rules client: connect failed", "error", err)
+		return err
+	}
+
+	for {
+		state := c.conn.GetState()
+		slog.Info("rules client: connection state", "state", state)
+
+		if state == connectivity.Ready {
+			slog.Info("rules client: connected successfully")
+			return nil
+		}
+		if state == connectivity.TransientFailure || state == connectivity.Shutdown {
+			slog.Error("rules client: connection failed", "state", state)
+			return fmt.Errorf("connection state: %v", state)
+		}
+		if !c.conn.WaitForStateChange(ctx, state) {
+			if ctx.Err() != nil {
+				slog.Error("rules client: context cancelled", "error", ctx.Err())
+				return fmt.Errorf("connection check ctx cancelled: %w", ctx.Err())
+			}
+			slog.Error("rules client: state check timeout")
+			return fmt.Errorf("connection state check timeout")
+		}
+	}
+}
+
+func (c *RulesClient) Evaluate(ctx context.Context, req *EvaluateRequest) (*EvaluateResponse, error) {
 	if c.conn == nil {
+		return nil, fmt.Errorf("rules client not initialized - call Init() first")
+	}
+
+	state := c.conn.GetState()
+	slog.Info("Evaluate: connection state", "state", state)
+
+	if state != connectivity.Ready {
+		slog.Warn("Evaluate: connection not ready, attempting reconnect", "current_state", state)
 		if err := c.Connect(ctx); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("rules reconnect failed: %w", err)
 		}
 	}
 
-	var result *pb.EvaluateResponse
+	var result *EvaluateResponse
 	err := c.cb.Execute(func() error {
-		resp, err := c.client.Evaluate(ctx, req)
+		resp := &EvaluateResponse{}
+		err := c.conn.Invoke(ctx, "/vigilant.RulesEngine/Evaluate", req, resp)
+		if err != nil {
+			return fmt.Errorf("rpc error: %w", err)
+		}
+
 		result = resp
-		return err
+		return nil
 	})
 
 	if err != nil {

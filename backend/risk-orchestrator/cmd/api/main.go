@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -27,6 +28,18 @@ func main() {
 	rulesAddr := getEnv("RULES_SERVICE_ADDR", "rules-service:50051")
 	serverPort := getEnv("PORT", "8080")
 	dbURL := getEnv("DB_URL", "")
+	requestTimeoutMs := getEnvInt("ORCHESTRATOR_REQUEST_TIMEOUT_MS", 1000)
+	requestTimeout := time.Duration(requestTimeoutMs) * time.Millisecond
+	initTimeoutMs := getEnvInt("ORCHESTRATOR_INIT_TIMEOUT_MS", 30000)
+	initTimeout := time.Duration(initTimeoutMs) * time.Millisecond
+
+	slog.Info("configuration loaded",
+		"feature_url", featureURL,
+		"velocity_addr", velocityAddr,
+		"rules_addr", rulesAddr,
+		"request_timeout_ms", requestTimeoutMs,
+		"init_timeout_ms", initTimeoutMs,
+	)
 
 	var db *sql.DB
 	var outboxRepo *repository.OutboxRepository
@@ -67,7 +80,24 @@ func main() {
 	}
 	defer rulesClient.Close()
 
-	orch := orchestrator.NewOrchestrator(featureClient, velocityClient, rulesClient, outboxRepo)
+	initCtx, initCancel := context.WithTimeout(context.Background(), initTimeout)
+	defer initCancel()
+
+	slog.Info("initializing velocity client connection", "timeout_ms", initTimeoutMs)
+	if err := velocityClient.Init(initCtx); err != nil {
+		slog.Error("FATAL: velocity client initialization failed - zombie orchestrator would be unable to serve traffic", "error", err)
+		os.Exit(1)
+	}
+	slog.Info("velocity client connected")
+
+	slog.Info("initializing rules client connection", "timeout_ms", initTimeoutMs)
+	if err := rulesClient.Init(initCtx); err != nil {
+		slog.Error("FATAL: rules client initialization failed - zombie orchestrator would be unable to serve traffic", "error", err)
+		os.Exit(1)
+	}
+	slog.Info("rules client connected")
+
+	orch := orchestrator.NewOrchestrator(featureClient, velocityClient, rulesClient, outboxRepo, requestTimeout)
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
@@ -119,6 +149,15 @@ func main() {
 func getEnv(key, fallback string) string {
 	if value, ok := os.LookupEnv(key); ok && value != "" {
 		return value
+	}
+	return fallback
+}
+
+func getEnvInt(key string, fallback int) int {
+	if value, ok := os.LookupEnv(key); ok && value != "" {
+		if v, err := strconv.Atoi(value); err == nil {
+			return v
+		}
 	}
 	return fallback
 }
