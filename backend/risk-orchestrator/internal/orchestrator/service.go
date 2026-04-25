@@ -4,17 +4,13 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/vigilant/risk-orchestrator/internal/clients"
 	"github.com/vigilant/risk-orchestrator/internal/domain"
 	"github.com/vigilant/risk-orchestrator/internal/models"
 	"github.com/vigilant/risk-orchestrator/internal/repository"
-	pb "github.com/vigilant/risk-orchestrator/proto"
-)
-
-const (
-	AggTimeoutMs = 60
 )
 
 type Orchestrator struct {
@@ -22,6 +18,7 @@ type Orchestrator struct {
 	velocityClient *clients.VelocityClient
 	rulesClient    *clients.RulesClient
 	outboxRepo     *repository.OutboxRepository
+	RequestTimeout time.Duration
 }
 
 func NewOrchestrator(
@@ -29,18 +26,22 @@ func NewOrchestrator(
 	velocityClient *clients.VelocityClient,
 	rulesClient *clients.RulesClient,
 	outboxRepo *repository.OutboxRepository,
+	requestTimeout time.Duration,
 ) *Orchestrator {
 	return &Orchestrator{
 		featureClient:  featureClient,
 		velocityClient: velocityClient,
 		rulesClient:    rulesClient,
 		outboxRepo:     outboxRepo,
+		RequestTimeout: requestTimeout,
 	}
 }
 
 func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*models.RiskResponse, error) {
-	ctx, cancel := context.WithTimeout(ctx, AggTimeoutMs*time.Millisecond)
+	ctx, cancel := context.WithTimeout(ctx, o.RequestTimeout)
 	defer cancel()
+
+	slog.Info("Execute: starting", "request_timeout", o.RequestTimeout, "user_id", req.UserID, "transaction_id", req.TransactionID)
 
 	featureChan := make(chan *models.FeatureRecord, 1)
 	velocityChan := make(chan *models.VelocityData, 1)
@@ -75,6 +76,8 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 	})
 
 	eg.Go(func() error {
+		slog.Info("calling velocity service", "user_id", req.UserID, "transaction_id", req.TransactionID)
+
 		velocityResp, err := o.velocityClient.CheckVelocity(
 			ctx,
 			req.UserID,
@@ -84,7 +87,7 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 		)
 		if err != nil {
 			velocityErr = domain.NewOrchestratorError("VELOCITY_TIMEOUT", "velocity service failed, using safe defaults", err)
-			slog.Error("velocity service call failed, using safe defaults",
+			slog.Error("velocity service call failed",
 				"error", err,
 				"user_id", req.UserID,
 				"transaction_id", req.TransactionID,
@@ -148,10 +151,10 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 
 	resp := &models.RiskResponse{
 		TransactionID:  rulesResp.TransactionId,
-		Decision:       rulesResp.Decision.String(),
+		Decision:       rulesResp.Decision,
 		RiskScore:      int(rulesResp.RiskScore),
 		TriggeredRules: convertRuleTriggers(rulesResp.TriggeredRules),
-		EvaluatedAt:    rulesResp.EvaluatedAt.AsTime().UTC(),
+		EvaluatedAt:    time.Now().UTC(),
 		Errors:         collectErrors(featureErr, velocityErr),
 	}
 	o.writeToOutbox(ctx, resp)
@@ -173,8 +176,8 @@ func (o *Orchestrator) writeToOutbox(ctx context.Context, resp *models.RiskRespo
 	}
 }
 
-func (o *Orchestrator) evaluateRules(ctx context.Context, req *models.RiskRequest, payload *models.EnrichedPayload) (*pb.EvaluateResponse, error) {
-	features := &pb.Features{
+func (o *Orchestrator) evaluateRules(ctx context.Context, req *models.RiskRequest, payload *models.EnrichedPayload) (*clients.EvaluateResponse, error) {
+	features := &clients.Features{
 		TotalSpent30D:            payload.Features.TotalSpent30D,
 		TransactionCount24H:      int32(payload.Features.TransactionCount24H),
 		AccountAgeDays:           int32(payload.Features.AccountAgeDays),
@@ -182,7 +185,7 @@ func (o *Orchestrator) evaluateRules(ctx context.Context, req *models.RiskReques
 		IsNewProfile:             payload.Features.IsNewProfile,
 	}
 
-	rulesReq := &pb.EvaluateRequest{
+	rulesReq := &clients.EvaluateRequest{
 		TransactionId: payload.TransactionID,
 		UserId:        payload.UserID,
 		Amount:        payload.Amount,
@@ -194,13 +197,13 @@ func (o *Orchestrator) evaluateRules(ctx context.Context, req *models.RiskReques
 	return o.rulesClient.Evaluate(ctx, rulesReq)
 }
 
-func convertRuleTriggers(rules []*pb.RuleTrigger) []models.RuleTrigger {
+func convertRuleTriggers(rules []*clients.RuleTrigger) []models.RuleTrigger {
 	result := make([]models.RuleTrigger, 0, len(rules))
 	for _, r := range rules {
 		result = append(result, models.RuleTrigger{
 			RuleID:   r.RuleId,
 			RuleName: r.RuleName,
-			Severity: r.Severity.String(),
+			Severity: r.Severity,
 			Reason:   r.Reason,
 		})
 	}
@@ -225,6 +228,7 @@ func collectErrors(errs ...error) []models.OrchestratorError {
 type errGroup struct {
 	ctx    context.Context
 	cancel context.CancelFunc
+	mu     sync.Mutex
 	errs   []error
 }
 
@@ -234,21 +238,29 @@ func newErrGroup(ctx context.Context) *errGroup {
 
 func (g *errGroup) Go(fn func() error) {
 	go func() {
-		select {
-		case <-g.ctx.Done():
-			return
-		default:
-			if err := fn(); err != nil {
-				g.errs = append(g.errs, err)
-			}
+		err := fn()
+		if err != nil {
+			g.mu.Lock()
+			g.errs = append(g.errs, err)
+			g.mu.Unlock()
 		}
 	}()
 }
 
 func (g *errGroup) Wait() error {
 	<-g.ctx.Done()
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
+	slog.Info("errGroup: wait complete", "error_count", len(g.errs), "ctx_error", g.ctx.Err())
+
 	if len(g.errs) > 0 {
+		slog.Error("errGroup: returning captured error", "error", g.errs[0])
 		return g.errs[0]
 	}
-	return g.ctx.Err()
+	if g.ctx.Err() != nil {
+		slog.Error("errGroup: returning context error", "error", g.ctx.Err())
+		return g.ctx.Err()
+	}
+	return nil
 }

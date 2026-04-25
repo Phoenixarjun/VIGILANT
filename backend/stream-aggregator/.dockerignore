@@ -1,0 +1,9 @@
+target/
+*.class
+.mvn/
+mvnw
+mvnw.cmd
+.git/
+.gitignore
+*.md
+HELP.md
