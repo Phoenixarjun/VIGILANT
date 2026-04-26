@@ -1,0 +1,6 @@
+outs:
+- md5: bee7d10d99c81b0df1939df2f37644f4.dir
+  size: 7982356
+  nfiles: 4
+  hash: md5
+  path: 02_intermediate
