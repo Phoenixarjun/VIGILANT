@@ -1,0 +1,9 @@
+.git
+.gitignore
+.dockerignore
+Dockerfile
+.idea/
+.vscode/
+*.md
+coverage.out
+vendor/

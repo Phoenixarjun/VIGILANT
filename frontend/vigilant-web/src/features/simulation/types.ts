@@ -1,6 +1,7 @@
 export interface SimulationRequest {
   mode: "random" | "targeted";
   volume: number;
+  profile: "ieee" | "cc" | "vigilant_ecommerce" | "mixed";
   target_user_id?: string;
 }
 
