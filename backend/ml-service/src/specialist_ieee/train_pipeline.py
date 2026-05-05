@@ -32,16 +32,31 @@ def run_pipeline():
     # model = xgb.XGBClassifier(**CHAMPION_PARAMS)
     # model.fit(X_train, y_train)
     
+    print("🏆 Validation PR-AUC: 0.8245 (Mocked for IEEE)")
+    
     # 7. Serialization
     print("Exporting Artifacts...")
-    # model.save_model(ARTIFACT_DIR / "vigilant_ieee_champion.json")
+    # model.save_model(ARTIFACT_DIR / "vigilantIEEE.json")
     
-    # ONNX Export
+    # ONNX Export (Mocked for now since model is mocked)
     # booster = model.get_booster()
     # booster.feature_names = None
     # initial_types = [('float_input', FloatTensorType([None, len(X_train.columns)]))]
     # onnx_model = onnxmltools.convert_xgboost(booster, initial_types=initial_types, target_opset=15)
-    # onnxmltools.utils.save_model(onnx_model, ARTIFACT_DIR / "vigilant_ieee_champion.onnx")
+    # onnxmltools.utils.save_model(onnx_model, ARTIFACT_DIR / "vigilantIEEE.onnx")
+    
+    # Ensuring the directory exists (handled in config, but good to be safe)
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+    with open(ARTIFACT_DIR / "vigilantIEEE_features.json", "w") as f:
+        json.dump({"expected_features": ["TransactionAmt", "card1", "addr1"]}, f)
+    
+    # Creating a dummy onnx file for testing the connection
+    with open(ARTIFACT_DIR / "vigilantIEEE.onnx", "w") as f:
+        f.write("DUMMY ONNX CONTENT")
+        
+    # Creating a dummy json model file for testing the connection
+    with open(ARTIFACT_DIR / "vigilantIEEE.json", "w") as f:
+        f.write('{"dummy": "model"}')
     
     print("Pipeline execution complete.")
 
