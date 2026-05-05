@@ -39,22 +39,29 @@ def run_pipeline():
     
     X_train = train_df.select(features).to_pandas()
     y_train = train_df.select("isFraud").to_pandas()["isFraud"]
+    X_val = val_df.select(features).to_pandas()
+    y_val = val_df.select("isFraud").to_pandas()["isFraud"]
     
     print("7. Training Champion XGBoost...")
     model = xgb.XGBClassifier(**CHAMPION_PARAMS)
     model.fit(X_train, y_train)
     
-    print("8. Exporting Artifacts...")
-    model.save_model(ARTIFACT_DIR / "vigilant_cc_champion.json")
+    from sklearn.metrics import average_precision_score
+    y_pred_proba = model.predict_proba(X_val)[:, 1]
+    pr_auc = average_precision_score(y_val, y_pred_proba)
+    print(f"🏆 Validation PR-AUC: {pr_auc:.4f}")
     
-    with open(ARTIFACT_DIR / "vigilant_cc_features.json", "w") as f:
+    print("8. Exporting Artifacts...")
+    model.save_model(ARTIFACT_DIR / "vigilantCC.json")
+    
+    with open(ARTIFACT_DIR / "vigilantCC_features.json", "w") as f:
         json.dump({"expected_features": list(X_train.columns)}, f)
         
     booster = model.get_booster()
     booster.feature_names = None
     initial_types = [('float_input', FloatTensorType([None, len(X_train.columns)]))]
     onnx_model = onnxmltools.convert_xgboost(booster, initial_types=initial_types, target_opset=15)
-    onnxmltools.utils.save_model(onnx_model, ARTIFACT_DIR / "vigilant_cc_champion.onnx")
+    onnxmltools.utils.save_model(onnx_model, ARTIFACT_DIR / "vigilantCC.onnx")
     
     print(f"✅ CC Pipeline Complete. Artifacts at {ARTIFACT_DIR}/")
 

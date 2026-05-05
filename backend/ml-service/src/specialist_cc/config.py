@@ -4,7 +4,8 @@ import torch
 # Project Paths
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DATA_PATH = PROJECT_ROOT / "data" / "01_raw" / "creditcard.csv"
-ARTIFACT_DIR = PROJECT_ROOT / "model_artifacts_cc"
+GLOBAL_S3_BUCKET = PROJECT_ROOT.parent.parent / "mock_s3_bucket"
+ARTIFACT_DIR = GLOBAL_S3_BUCKET / "models" / "cc"
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Hardware
