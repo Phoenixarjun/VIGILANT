@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	rand "math/rand/v2"
 	"net/http"
 	"sort"
 	"sync"
@@ -165,8 +166,15 @@ func (w *SimWorker) processJobs() {
 func (w *SimWorker) sendTransaction(jobIdx int) TransactionResult {
 	start := time.Now()
 
+	// Handle Mixed Traffic: dynamically pick a profile for this transaction
+	activeProfile := w.profile
+	if w.profile == "mixed" {
+		profiles := []string{"ieee", "cc", "vigilant_ecommerce"}
+		activeProfile = profiles[rand.IntN(len(profiles))]
+	}
+
 	// Use the central generator to build the flat JSON payload
-	payload := GeneratePayload(w.profile, w.mode, w.userID, jobIdx)
+	payload := GeneratePayload(activeProfile, w.mode, w.userID, jobIdx)
 
 	body, _ := json.Marshal(payload)
 	req, err := http.NewRequest("POST", transactionsURL, bytes.NewBuffer(body))
@@ -176,11 +184,12 @@ func (w *SimWorker) sendTransaction(jobIdx int) TransactionResult {
 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer simulation-service")
-	req.Header.Set("X-Tenant-Id", w.profile) // Injecting the tenant ID for API Gateway routing
+	req.Header.Set("X-Tenant-Id", activeProfile) // Use the resolved profile (important for mixed mode)
 	
 	if uid, ok := payload["user_id"].(string); ok {
 		req.Header.Set("X-User-Id", uid)
 	}
+
 
 	resp, err := w.client.Do(req)
 	latency := time.Since(start)

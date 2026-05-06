@@ -3,42 +3,47 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
 	_ "github.com/lib/pq"
 	"github.com/vigilant/risk-orchestrator/internal/clients"
-	"github.com/vigilant/risk-orchestrator/internal/handlers"
+	"github.com/vigilant/risk-orchestrator/internal/infrastructure/kafka"
 	"github.com/vigilant/risk-orchestrator/internal/orchestrator"
 	"github.com/vigilant/risk-orchestrator/internal/repository"
 )
 
 func main() {
-	slog.Info("starting risk-orchestrator service")
+	slog.Info("starting risk-orchestrator service (event-driven saga coordinator)")
 
 	featureURL := getEnv("FEATURE_SERVICE_URL", "http://feature-service:8102")
 	velocityAddr := getEnv("VELOCITY_SERVICE_ADDR", "velocity-service:50052")
 	rulesAddr := getEnv("RULES_SERVICE_ADDR", "rules-service:50051")
-	serverPort := getEnv("PORT", "8080")
+	mlURL := getEnv("ML_SERVICE_URL", "http://ml-inference:8000")
 	dbURL := getEnv("DB_URL", "")
 	requestTimeoutMs := getEnvInt("ORCHESTRATOR_REQUEST_TIMEOUT_MS", 1000)
 	requestTimeout := time.Duration(requestTimeoutMs) * time.Millisecond
-	initTimeoutMs := getEnvInt("ORCHESTRATOR_INIT_TIMEOUT_MS", 30000)
-	initTimeout := time.Duration(initTimeoutMs) * time.Millisecond
+	fanOutTimeoutMs := getEnvInt("ORCHESTRATOR_FANOUT_TIMEOUT_MS", 2000)
+	fanOutTimeout := time.Duration(fanOutTimeoutMs) * time.Millisecond
+
+	kafkaBrokers := getEnvSlice("KAFKA_BROKERS", []string{"localhost:9092"})
+	kafkaTopic := getEnv("KAFKA_TOPIC", "transactions.raw")
+	kafkaGroupID := getEnv("KAFKA_GROUP_ID", "risk-orchestrator-group")
 
 	slog.Info("configuration loaded",
 		"feature_url", featureURL,
 		"velocity_addr", velocityAddr,
 		"rules_addr", rulesAddr,
+		"ml_url", mlURL,
+		"kafka_brokers", kafkaBrokers,
+		"kafka_topic", kafkaTopic,
 		"request_timeout_ms", requestTimeoutMs,
-		"init_timeout_ms", initTimeoutMs,
 	)
 
 	var db *sql.DB
@@ -51,16 +56,19 @@ func main() {
 			slog.Error("failed to open database connection", "error", err)
 			os.Exit(1)
 		}
+		defer db.Close()
+
 		if err = db.Ping(); err != nil {
 			slog.Error("failed to ping database", "error", err)
 			os.Exit(1)
 		}
+
 		if err = repository.InitOutboxSchema(context.Background(), db); err != nil {
 			slog.Error("failed to initialize outbox schema", "error", err)
 			os.Exit(1)
 		}
 		outboxRepo = repository.NewOutboxRepository(db)
-		slog.Info("connected to postgres-orchestrator database")
+		slog.Info("connected to postgres database")
 	}
 
 	featureClient := clients.NewFeatureClient(featureURL)
@@ -80,70 +88,95 @@ func main() {
 	}
 	defer rulesClient.Close()
 
+	mlClient := clients.NewMLClient(mlURL)
+
+	initTimeoutMs := getEnvInt("ORCHESTRATOR_INIT_TIMEOUT_MS", 30000)
+	initTimeout := time.Duration(initTimeoutMs) * time.Millisecond
 	initCtx, initCancel := context.WithTimeout(context.Background(), initTimeout)
 	defer initCancel()
 
 	slog.Info("initializing velocity client connection", "timeout_ms", initTimeoutMs)
 	if err := velocityClient.Init(initCtx); err != nil {
-		slog.Error("FATAL: velocity client initialization failed - zombie orchestrator would be unable to serve traffic", "error", err)
+		slog.Error("FATAL: velocity client initialization failed", "error", err)
 		os.Exit(1)
 	}
-	slog.Info("velocity client connected")
 
 	slog.Info("initializing rules client connection", "timeout_ms", initTimeoutMs)
 	if err := rulesClient.Init(initCtx); err != nil {
-		slog.Error("FATAL: rules client initialization failed - zombie orchestrator would be unable to serve traffic", "error", err)
+		slog.Error("FATAL: rules client initialization failed", "error", err)
 		os.Exit(1)
 	}
-	slog.Info("rules client connected")
 
-	orch := orchestrator.NewOrchestrator(featureClient, velocityClient, rulesClient, outboxRepo, requestTimeout)
+	orch := orchestrator.NewOrchestrator(featureClient, velocityClient, rulesClient, mlClient, outboxRepo, requestTimeout, fanOutTimeout)
 
-	r := chi.NewRouter()
-	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
-	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
+	consumer := kafka.NewConsumer(kafkaBrokers, kafkaTopic, kafkaGroupID)
+	defer consumer.Close()
 
-	handler := handlers.NewHttpHandler(orch)
-	handler.RegisterRoutes(r)
+	slog.Info("starting kafka consumer loop", "topic", kafkaTopic, "group_id", kafkaGroupID)
 
-	server := &http.Server{
-		Addr:         ":" + serverPort,
-		Handler:      r,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
-		IdleTimeout:  120 * time.Second,
-	}
-
-	go func() {
-		slog.Info("server listening", "port", serverPort)
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			slog.Error("server failed", "error", err)
-			os.Exit(1)
-		}
-	}()
-
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
-
-	slog.Info("shutting down server")
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	if err := server.Shutdown(ctx); err != nil {
-		slog.Error("server forced to shutdown", "error", err)
-	}
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
 
-	if db != nil {
-		if err := db.Close(); err != nil {
-			slog.Error("failed to close database connection", "error", err)
+	go func() {
+		<-sigChan
+		slog.Info("shutdown signal received")
+		cancel()
+	}()
+
+	runConsumerLoop(ctx, consumer, orch)
+	slog.Info("risk-orchestrator shutdown complete")
+}
+
+func runConsumerLoop(ctx context.Context, consumer *kafka.Consumer, orch *orchestrator.Orchestrator) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+		}
+
+		msg, err := consumer.FetchMessage(ctx)
+		if err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			slog.Error("failed to fetch kafka message", "error", err)
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+
+		tenantID := kafka.ExtractTenantID(msg)
+		if tenantID == "" {
+			slog.Warn("skipping message with no tenant_id", "topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset)
+			continue
+		}
+
+		var rawPayload map[string]interface{}
+		if err := json.Unmarshal(msg.Value, &rawPayload); err != nil {
+			slog.Error("failed to unmarshal kafka message", "error", err, "transaction_id", rawPayload["transaction_id"])
+			continue
+		}
+
+		resp, err := orch.ExecuteSaga(ctx, tenantID, rawPayload)
+		if err != nil {
+			slog.Error("saga execution failed", "error", err, "transaction_id", rawPayload["transaction_id"])
+			continue
+		}
+
+		if err := orch.WriteToOutbox(ctx, resp); err != nil {
+			slog.Error("outbox write failed - NOT committing offset", "error", err, "transaction_id", resp.TransactionID)
+			continue
+		}
+
+		if err := consumer.CommitMessages(ctx, msg); err != nil {
+			slog.Error("failed to commit kafka offset", "error", err, "transaction_id", resp.TransactionID)
+		} else {
+			slog.Info("message processed and committed", "transaction_id", resp.TransactionID, "decision", resp.Decision)
 		}
 	}
-
-	slog.Info("server exited")
 }
 
 func getEnv(key, fallback string) string {
@@ -158,6 +191,13 @@ func getEnvInt(key string, fallback int) int {
 		if v, err := strconv.Atoi(value); err == nil {
 			return v
 		}
+	}
+	return fallback
+}
+
+func getEnvSlice(key string, fallback []string) []string {
+	if value, ok := os.LookupEnv(key); ok && value != "" {
+		return strings.Split(value, ",")
 	}
 	return fallback
 }

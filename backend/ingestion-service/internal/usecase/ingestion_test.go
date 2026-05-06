@@ -18,16 +18,16 @@ func TestSniffSchema(t *testing.T) {
 			name: "Detect CC Profile",
 			payload: map[string]interface{}{
 				"V1":     0.5,
-				"Amount": 100.0,
+				"amount": 100.0, // lowercase — matches base contract from generator.go
 				"V2":     1.2,
 			},
 			expected: domain.TenantCC,
 		},
 		{
-			name: "Detect CC Profile explicitly missing email but has V1/Amount",
+			name: "Detect CC Profile explicitly missing email but has V1/amount",
 			payload: map[string]interface{}{
 				"V1":        0.5,
-				"Amount":    100.0,
+				"amount":    100.0, // lowercase — matches base contract
 				"other_key": "val",
 			},
 			expected: domain.TenantCC,
@@ -48,7 +48,7 @@ func TestSniffSchema(t *testing.T) {
 				"transaction_amount": 500.0,
 				"email":              "test@example.com",
 				"V1":                 0.5,
-				"Amount":             100.0,
+				"amount":             100.0, // lowercase base contract
 				// Has email, so it's NOT CC. Doesn't have P_emaildomain, so NOT IEEE.
 			},
 			expected: domain.TenantVigilantEcommerce,

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/vigilant/ingestion-service/internal/domain"
 	"github.com/vigilant/ingestion-service/internal/infrastructure/kafka"
 	"github.com/vigilant/ingestion-service/internal/usecase"
 )
@@ -39,8 +40,11 @@ func (h *Handler) HandleIngest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Sniff schema and wrap into event envelope
-	event := h.usecase.ProcessRawPayload(payload)
+	// Extract explicit Tenant ID from header if provided (Trust the contract)
+	explicitTenantID := domain.TenantID(r.Header.Get("X-Tenant-Id"))
+	
+	// Sniff schema (as fallback if header missing) and wrap into event envelope
+	event := h.usecase.ProcessRawPayload(payload, explicitTenantID)
 
 	// Produce to Kafka
 	// Since WriteMessages is blocking under the hood but batches concurrently,

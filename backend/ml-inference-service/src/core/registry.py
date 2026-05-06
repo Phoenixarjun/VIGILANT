@@ -11,21 +11,21 @@ logger = logging.getLogger(__name__)
 class ModelRegistry:
     def __init__(self):
         self.models: Dict[str, ONNXRunner] = {}
-        self.models_dir = settings.MODELS_DIR
+        self.model_base_dir = settings.MODEL_BASE_DIR
 
     def load_models(self):
         """
-        Scans the MODELS_DIR for subdirectories (tenants).
+        Scans the MODEL_BASE_DIR for subdirectories (tenants).
         In each subdirectory, looks for an .onnx model and a _features.json contract.
         If both are found, initializes an ONNXRunner and registers it under the tenant_id.
         """
-        logger.info(f"Scanning for models in {self.models_dir}...")
+        logger.info(f"Scanning for models in {self.model_base_dir}...")
         
-        if not self.models_dir.exists():
-            logger.warning(f"Models directory not found at {self.models_dir}")
+        if not self.model_base_dir.exists():
+            logger.warning(f"Models directory not found at {self.model_base_dir}")
             return
 
-        for tenant_dir in self.models_dir.iterdir():
+        for tenant_dir in self.model_base_dir.iterdir():
             if tenant_dir.is_dir():
                 tenant_id = tenant_dir.name
                 onnx_path = None

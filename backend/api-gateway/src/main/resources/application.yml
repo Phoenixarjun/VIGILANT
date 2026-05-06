@@ -113,14 +113,15 @@ spring:
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
 
-            - id: risk-orchestrator
-              uri: ${RISK_ORCHESTRATOR_URL:http://risk-orchestrator:8080}
+            - id: ingestion-service
+              uri: ${INGESTION_SERVICE_URL:http://ingestion-service:8087}
               predicates:
                 - Path=/api/v1/transactions/**
               metadata:
                 response-timeout: 5000
                 connect-timeout: 2000
               filters:
+                - RewritePath=/api/v1/transactions(?<segment>/?.*), /api/v1/ingest$\{segment}
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
 

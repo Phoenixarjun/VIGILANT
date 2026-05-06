@@ -1,9 +1,5 @@
 services:
-  # ==========================================
-  # 🗄️ RELATIONAL DATABASES (POSTGRESQL)
-  # ==========================================
-
-  # 1. Auth DB (For User/Auth Service - RBAC)
+  # PostgreSQL Databases
   postgres-auth:
     image: postgres:16-alpine
     container_name: vigilant-db-auth
@@ -21,7 +17,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # 2. Orchestrator Outbox & Rules DB (For Go Saga Manager)
   postgres-orchestrator:
     image: postgres:16-alpine
     container_name: vigilant-db-orchestrator
@@ -31,7 +26,7 @@ services:
       POSTGRES_PASSWORD: saga_password
       POSTGRES_DB: saga_db
     ports:
-      - "5433:5432" 
+      - "5433:5432"
     volumes:
       - pg_orchestrator_data:/var/lib/postgresql/data
     healthcheck:
@@ -40,28 +35,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # ==========================================
-  # CDC (DEBEZIUM)
-  # ==========================================
-
-  debezium-connect:
-    image: debezium/connect:2.4
-    container_name: vigilant-debezium-connect
-    ports:
-      - "8083:8083"
-    environment:
-      - BOOTSTRAP_SERVERS=redpanda:29092
-      - GROUP_ID=1
-      - CONFIG_STORAGE_TOPIC=my_connect_configs
-      - OFFSET_STORAGE_TOPIC=my_connect_offsets
-      - STATUS_STORAGE_TOPIC=my_connect_statuses
-    depends_on:
-      postgres-orchestrator:
-        condition: service_started
-      redpanda:
-        condition: service_started
-
-  # 3. Audit Base Ledger (For Java Audit Service)
   postgres-audit:
     image: postgres:16-alpine
     container_name: vigilant-db-audit
@@ -79,11 +52,25 @@ services:
       timeout: 5s
       retries: 5
 
-  # ==========================================
-  # ⚡ IN-MEMORY CACHE & STATE (VALKEY)
-  # ==========================================
+  # Debezium CDC
+  debezium-connect:
+    image: debezium/connect:2.4
+    container_name: vigilant-debezium-connect
+    ports:
+      - "8083:8083"
+    environment:
+      - BOOTSTRAP_SERVERS=redpanda:29092
+      - GROUP_ID=1
+      - CONFIG_STORAGE_TOPIC=my_connect_configs
+      - OFFSET_STORAGE_TOPIC=my_connect_offsets
+      - STATUS_STORAGE_TOPIC=my_connect_statuses
+    depends_on:
+      postgres-orchestrator:
+        condition: service_started
+      redpanda:
+        condition: service_started
 
-  # 4. Idempotency Cache (For Go Orchestrator)
+  # Valkey (Redis) Caches
   valkey-orchestrator:
     image: valkey/valkey:8.0-alpine
     container_name: vigilant-valkey-orchestrator
@@ -98,7 +85,6 @@ services:
       timeout: 5s
       retries: 3
 
-  # 5. Velocity State Cache (For Go Velocity Service - Lua Scripts)
   valkey-velocity:
     image: valkey/valkey:8.0-alpine
     container_name: vigilant-valkey-velocity
@@ -113,7 +99,6 @@ services:
       timeout: 5s
       retries: 3
 
-  # 6. Online Feature Store (For Python Feature Service)
   valkey-features:
     image: valkey/valkey:8.0-alpine
     container_name: vigilant-valkey-features
@@ -128,11 +113,7 @@ services:
       timeout: 5s
       retries: 3
 
-  # ==========================================
-  # 🚀 EVENT STREAMING (REDPANDA)
-  # ==========================================
-
-  # 7. Redpanda Broker (Kafka Alternative - Highly optimized for Laptop)
+  # Redpanda (Kafka)
   redpanda:
     image: docker.redpanda.com/redpandadata/redpanda:latest
     container_name: vigilant-redpanda
@@ -143,51 +124,24 @@ services:
       - --smp 1
       - --memory 1G
       - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
-      - --advertise-kafka-addr internal://vigilant-redpanda:29092,external://localhost:9092
+      - --advertise-kafka-addr internal://redpanda:29092,external://localhost:9092
     ports:
       - "9092:9092"
       - "8091:8081"
       - "8092:8082"
 
-  # 8. Redpanda Console (Kafka UI)
   redpanda-console:
     image: docker.redpanda.com/redpandadata/console:latest
     container_name: vigilant-redpanda-console
     ports:
       - "8080:8080"
     environment:
-      KAFKA_BROKERS: vigilant-redpanda:29092 
+      KAFKA_BROKERS: redpanda:29092
     depends_on:
       redpanda:
         condition: service_started
 
-  # 9. RedisInsight (UI to view Valkey Data)
-  redisinsight:
-    image: redis/redisinsight:latest
-    container_name: vigilant-redisinsight
-    ports:
-      - "5540:5540"
-    volumes:
-      - redisinsight_data:/data
-
-  # ==========================================
-  # 🧠 ADVANCED DATABASES (SEARCH, AI, GRAPH)
-  # ==========================================
-
-  # 10. Elasticsearch (For Investigator UI Free-Text Search)
-  elasticsearch:
-    image: elasticsearch:8.12.2
-    container_name: vigilant-elasticsearch
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m
-    ports:
-      - "9200:9200"
-    volumes:
-      - elastic_data:/usr/share/elasticsearch/data
-
-  # 11. Neo4j (For Fraud Ring Detection)
+  # Neo4j Graph Database
   neo4j:
     image: neo4j:5-community
     container_name: vigilant-neo4j
@@ -201,7 +155,20 @@ services:
     volumes:
       - neo4j_data:/data
 
-  # 12. Qdrant (Vector DB for AI Agent RAG)
+  # Elasticsearch
+  elasticsearch:
+    image: elasticsearch:8.12.2
+    container_name: vigilant-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elastic_data:/usr/share/elasticsearch/data
+
+  # Qdrant Vector DB
   qdrant:
     image: qdrant/qdrant:latest
     container_name: vigilant-qdrant
@@ -211,37 +178,28 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
 
-  # ==========================================
-  # 🔐 USER AUTH SERVICE (JAVA SPRING BOOT)
-  # ==========================================
-
-  user-auth-service:
+  # Ingestion Service
+  ingestion-service:
     build:
-      context: ../backend/user-auth-service
+      context: ../backend/ingestion-service
       dockerfile: Dockerfile
-    container_name: vigilant-user-auth-service
+    container_name: vigilant-ingestion-service
     ports:
-      - "8101:8101"
+      - "8087:8087"
     environment:
-      - SERVER_PORT=8101
-      - SPRING_PROFILES_ACTIVE=local
-      - DB_HOST=vigilant-db-auth
-      - DB_PORT=5432
-      - DB_NAME=auth_db
-      - DB_USER=auth_admin
-      - DB_PASSWORD=auth_password
-      - SPRING_DATA_REDIS_HOST=valkey-orchestrator
-      - SPRING_DATA_REDIS_PORT=6379
+      - KAFKA_BROKERS=redpanda:29092
+      - KAFKA_TOPIC=transactions.raw
+      - PORT=8087
     depends_on:
-      postgres-auth:
-        condition: service_healthy
-      valkey-orchestrator:
+      redpanda:
         condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # ==========================================
-  # 🎯 FEATURE SERVICE (PYTHON FASTAPI)
-  # ==========================================
-
+  # Feature Service (Python FastAPI)
   feature-service:
     build:
       context: ../backend/feature-service
@@ -254,11 +212,34 @@ services:
     depends_on:
       valkey-features:
         condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # ==========================================
-  # ⚖️ RULES SERVICE (GO gRPC)
-  # ==========================================
+  # ML Inference Service (Python FastAPI)
+  ml-inference-service:
+    build:
+      context: ../backend/ml-inference-service
+      dockerfile: Dockerfile
+    container_name: vigilant-ml-inference-service
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_NAME=ML Inference Service
+      - ENVIRONMENT=development
+      - LOG_LEVEL=INFO
+      - MODEL_BASE_DIR=/app/models
+    volumes:
+      - ../mock_s3_bucket/models:/app/models
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
+  # Rules Service (Go gRPC)
   rules-service:
     build:
       context: ../backend/rules-engine
@@ -272,10 +253,7 @@ services:
       timeout: 10s
       retries: 3
 
-  # ==========================================
-  # 🚀 VELOCITY SERVICE (GO gRPC)
-  # ==========================================
-
+  # Velocity Service (Go gRPC)
   velocity-service:
     build:
       context: ../backend/velocity-service
@@ -294,24 +272,25 @@ services:
       timeout: 10s
       retries: 3
 
-  # ==========================================
-  # ⚙️ RISK ORCHESTRATOR (GO)
-  # ==========================================
-
+  # Risk Orchestrator (Go - Event-Driven Saga)
   risk-orchestrator:
     build:
       context: ../backend/risk-orchestrator
       dockerfile: Dockerfile
     container_name: vigilant-risk-orchestrator
     ports:
-      - "8087:8080"
+      - "8089:8080"
     environment:
-      - PORT=8080
       - FEATURE_SERVICE_URL=http://feature-service:8102
       - VELOCITY_SERVICE_ADDR=velocity-service:50052
       - RULES_SERVICE_ADDR=rules-service:50051
+      - ML_SERVICE_URL=http://ml-inference-service:8000
+      - KAFKA_BROKERS=redpanda:29092
+      - KAFKA_TOPIC=transactions.raw
+      - KAFKA_GROUP_ID=risk-orchestrator-group
       - DB_URL=postgres://saga_admin:saga_password@postgres-orchestrator:5432/saga_db?sslmode=disable
-      - ORCHESTRATOR_REQUEST_TIMEOUT_MS=1000
+      - ORCHESTRATOR_REQUEST_TIMEOUT_MS=500
+      - ORCHESTRATOR_FANOUT_TIMEOUT_MS=2000
       - ORCHESTRATOR_INIT_TIMEOUT_MS=30000
     depends_on:
       postgres-orchestrator:
@@ -322,16 +301,17 @@ services:
         condition: service_started
       rules-service:
         condition: service_started
+      ml-inference-service:
+        condition: service_started
+      redpanda:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "exit 0"]
       interval: 30s
       timeout: 10s
       retries: 3
 
-  # ==========================================
-  # 🌐 API GATEWAY (SPRING BOOT)
-  # ==========================================
-
+  # API Gateway (Spring Boot)
   api-gateway:
     build:
       context: ../backend/api-gateway
@@ -361,10 +341,64 @@ services:
       timeout: 10s
       retries: 3
 
-  # ==========================================
-  # 🎲 CHAOS SIMULATOR (GO)
-  # ==========================================
+  # User Auth Service (Java Spring Boot)
+  user-auth-service:
+    build:
+      context: ../backend/user-auth-service
+      dockerfile: Dockerfile
+    container_name: vigilant-user-auth-service
+    ports:
+      - "8101:8101"
+    environment:
+      - SERVER_PORT=8101
+      - SPRING_PROFILES_ACTIVE=local
+      - DB_HOST=postgres-auth
+      - DB_PORT=5432
+      - DB_NAME=auth_db
+      - DB_USER=auth_admin
+      - DB_PASSWORD=auth_password
+      - SPRING_DATA_REDIS_HOST=valkey-orchestrator
+      - SPRING_DATA_REDIS_PORT=6379
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      valkey-orchestrator:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8101/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
+  # Audit Service (Java Spring Boot)
+  audit-service:
+    build:
+      context: ../backend/audit-service
+      dockerfile: Dockerfile
+    container_name: vigilant-audit-service
+    ports:
+      - "8103:8103"
+    environment:
+      - SERVER_PORT=8103
+      - SPRING_PROFILES_ACTIVE=local
+      - DB_HOST=postgres-audit
+      - DB_PORT=5432
+      - DB_NAME=audit_db
+      - DB_USER=audit_admin
+      - DB_PASSWORD=audit_password
+      - KAFKA_BOOTSTRAP_SERVERS=redpanda:29092
+    depends_on:
+      postgres-audit:
+        condition: service_healthy
+      redpanda:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8103/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Simulation Service (Go)
   simulation-service:
     build:
       context: ../backend/simulation-service
@@ -378,37 +412,41 @@ services:
     depends_on:
       api-gateway:
         condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # ==========================================
-  # 📒 AUDIT SERVICE (JAVA SPRING BOOT)
-  # ==========================================
-
-  audit-service:
+  # Graph Service (Go - Neo4j Fraud Ring Detection)
+  graph-service:
     build:
-      context: ../backend/audit-service
+      context: ../backend/graph-service
       dockerfile: Dockerfile
-    container_name: vigilant-audit-service
+    container_name: vigilant-graph-service
     ports:
-      - "8103:8103"
+      - "8085:8085"
     environment:
-      - SERVER_PORT=8103
-      - SPRING_PROFILES_ACTIVE=local
-      - DB_HOST=vigilant-db-audit
-      - DB_PORT=5432
-      - DB_NAME=audit_db
-      - DB_USER=audit_admin
-      - DB_PASSWORD=audit_password
-      - KAFKA_BOOTSTRAP_SERVERS=vigilant-redpanda:29092
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=vigilant_graph
+      - REDPANDA_BROKERS=redpanda:29092
+      - CONSUMER_GROUP=graph-builder-group
+      - TOPIC_NAME=vigilant.public.outbox_events
+      - BATCH_SIZE=100
+      - POLLING_MS=250
     depends_on:
-      postgres-audit:
-        condition: service_healthy
+      neo4j:
+        condition: service_started
       redpanda:
         condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-# ==========================================
-  # 🎒 STREAM AGGREGATOR (JAVA SPRING BOOT)
-  # ==========================================
-
+  # Stream Aggregator (Java Spring Boot)
   stream-aggregator:
     build:
       context: ../backend/stream-aggregator
@@ -433,38 +471,6 @@ services:
       timeout: 10s
       retries: 3
 
-  # ==========================================
-  # 📊 GRAPH SERVICE (GO)
-  # ==========================================
-
-  graph-service:
-    build:
-      context: ../backend/graph-service
-      dockerfile: Dockerfile
-    container_name: vigilant-graph-service
-    ports:
-      - "8085:8085"
-    environment:
-      - NEO4J_URI=bolt://neo4j:7687
-      - NEO4J_USER=neo4j
-      - NEO4J_PASSWORD=vigilant_graph
-      - REDPANDA_BROKERS=redpanda:29092
-      - CONSUMER_GROUP=graph-builder-group
-      - TOPIC_NAME=vigilant.public.outbox_events
-    depends_on:
-      neo4j:
-        condition: service_started
-      redpanda:
-        condition: service_started
-    healthcheck:
-      test: ["CMD-SHELL", "exit 0"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-# ==========================================
-# 💾 PERSISTENT VOLUMES
-# ==========================================
 volumes:
   pg_auth_data:
   pg_orchestrator_data:
@@ -472,7 +478,6 @@ volumes:
   valkey_orchestrator_data:
   valkey_velocity_data:
   valkey_features_data:
-  redisinsight_data:
   elastic_data:
   neo4j_data:
   qdrant_data:
