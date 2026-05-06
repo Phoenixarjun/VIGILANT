@@ -1,9 +1,12 @@
 package config
 
 import (
+	"log"
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/joho/godotenv"
 )
 
 type Config struct {
@@ -24,6 +27,11 @@ type Config struct {
 }
 
 func Load() *Config {
+	// Load .env file if it exists
+	if err := godotenv.Load(); err != nil {
+		log.Printf("Warning: .env file not found, using environment variables and defaults: %v", err)
+	}
+
 	cfg := &Config{}
 
 	cfg.Neo4j.URI = getEnv("NEO4J_URI", "bolt://localhost:7687")
