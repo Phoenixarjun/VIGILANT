@@ -60,6 +60,9 @@ func loadFeatures() {
 		modelsDir = "../../mock_s3_bucket/models"
 		if _, err := os.Stat(modelsDir); os.IsNotExist(err) {
 			modelsDir = "../../../mock_s3_bucket/models"
+			if _, err := os.Stat(modelsDir); os.IsNotExist(err) {
+				modelsDir = "../../../../mock_s3_bucket/models"
+			}
 		}
 	}
 
@@ -141,7 +144,11 @@ func applyBaseContract(
 
 // ── ML Profile: IEEE ──────────────────────────────────────────────────────────
 
-func applyIEEEProfile(payload map[string]interface{}, amount float64) {
+func applyIEEEProfile(payload map[string]interface{}, amount float64, fraudInjection bool) {
+	if fraudInjection {
+		amount = rngFloat(10001.0, 20000.0)
+		payload["P_emaildomain"] = "tempmail.org"
+	}
 	for _, f := range ieeeFeatures {
 		switch f {
 		case "TransactionAmt", "amount":
@@ -155,7 +162,10 @@ func applyIEEEProfile(payload map[string]interface{}, amount float64) {
 
 // ── ML Profile: Credit Card ───────────────────────────────────────────────────
 
-func applyCCProfile(payload map[string]interface{}, amount float64) {
+func applyCCProfile(payload map[string]interface{}, amount float64, fraudInjection bool) {
+	if fraudInjection {
+		amount = rngFloat(5001.0, 10000.0)
+	}
 	nowSec := float64(time.Now().Unix())
 	timeVal := math.Mod(nowSec, 86400.0) // seconds since midnight
 	sinT := math.Sin(2 * math.Pi * timeVal / 86400.0)
@@ -167,6 +177,14 @@ func applyCCProfile(payload map[string]interface{}, amount float64) {
 	v12 := randv2.NormFloat64()
 	v10 := randv2.NormFloat64()
 	v4 := randv2.NormFloat64()
+
+	if fraudInjection {
+		// Force extreme outliers (±25.0)
+		outliers := []float64{-25.0, 25.0}
+		v14 = outliers[randv2.IntN(2)]
+		v12 = outliers[randv2.IntN(2)]
+		v10 = outliers[randv2.IntN(2)]
+	}
 
 	for _, f := range ccFeatures {
 		switch f {
@@ -251,7 +269,7 @@ var (
 	fraudCountries = []string{"RU", "CN", "NG", "UA", "BR", "PK"}
 )
 
-func applyEcommerceProfile(payload map[string]interface{}, baseAmount float64, mode string) {
+func applyEcommerceProfile(payload map[string]interface{}, baseAmount float64, mode string, fraudInjection bool) {
 	scenario := pickScenario()
 
 	var txAmount float64
@@ -259,9 +277,16 @@ func applyEcommerceProfile(payload map[string]interface{}, baseAmount float64, m
 	var shippingMatch, vpnDetected, isGuest bool
 	var distanceKm float64
 
+	if fraudInjection {
+		scenario = scenarioFraud
+	}
+
 	switch scenario {
 	case scenarioFraud:
 		txAmount = rngFloat(500.0, 5000.0)
+		if fraudInjection {
+			txAmount = rngFloat(50001.0, 100000.0)
+		}
 		accountAgeDays = rngInt(0, 2)
 		shippingMatch = false
 		vpnDetected = true
@@ -364,14 +389,20 @@ func GeneratePayload(profile, mode, targetUserID string, idx int) map[string]int
 	// 1. Apply base orchestration contract (mandatory for ALL profiles).
 	amount := applyBaseContract(payload, mode, targetUserID, idx)
 
-	// 2. Merge profile-specific ML features on top.
+	// 2. Roll for Probabilistic Fraud Injection (5% chance)
+	fraudInjection := rngBool(0.05)
+	if fraudInjection {
+		payload["_sim_injected_fraud"] = true
+	}
+
+	// 3. Merge profile-specific ML features on top.
 	switch profile {
 	case "ieee":
-		applyIEEEProfile(payload, amount)
+		applyIEEEProfile(payload, amount, fraudInjection)
 	case "cc":
-		applyCCProfile(payload, amount)
+		applyCCProfile(payload, amount, fraudInjection)
 	case "vigilant_ecommerce":
-		applyEcommerceProfile(payload, amount, mode)
+		applyEcommerceProfile(payload, amount, mode, fraudInjection)
 	default:
 		payload["unknown_profile"] = true
 	}
