@@ -2,6 +2,7 @@ package com.vigilant.audit_service.service.impl;
 
 import com.vigilant.audit_service.domain.model.AuditRecord;
 import com.vigilant.audit_service.domain.repository.AuditRecordRepository;
+import com.vigilant.audit_service.service.AuditSearchService;
 import com.vigilant.audit_service.service.AuditService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,7 @@ import java.util.Optional;
 public class AuditServiceImpl implements AuditService {
 
     private final AuditRecordRepository auditRecordRepository;
+    private final AuditSearchService searchService;
 
     @Override
     @Transactional
@@ -41,6 +43,10 @@ public class AuditServiceImpl implements AuditService {
             AuditRecord saved = auditRecordRepository.save(auditRecord);
             log.info("Audit record persisted for transaction: {} with decision: {}", 
                     transactionId, decision);
+            
+            // Dual-write to Elasticsearch (CQRS Read Model)
+            searchService.indexAuditRecord(saved);
+            
             return saved;
         } catch (DataIntegrityViolationException e) {
             log.warn("Duplicate audit event received for transaction: {}", transactionId);

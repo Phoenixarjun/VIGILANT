@@ -387,10 +387,13 @@ services:
       - DB_USER=audit_admin
       - DB_PASSWORD=audit_password
       - KAFKA_BOOTSTRAP_SERVERS=redpanda:29092
+      - ELASTICSEARCH_URIS=http://vigilant-elasticsearch:9200
     depends_on:
       postgres-audit:
         condition: service_healthy
       redpanda:
+        condition: service_started
+      elasticsearch:
         condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8103/actuator/health || exit 1"]

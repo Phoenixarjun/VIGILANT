@@ -271,10 +271,31 @@ func (o *Orchestrator) ExecuteSaga(ctx context.Context, tenantID string, rawPayl
 		return resp, nil
 	}
 
+	// Standard weighted calculation
+	finalScore := int(0.6*float64(mlScore) + 0.4*float64(rulesResp.RiskScore))
+
+	var decision string
+	// ML Absolute Override: If ML score is high confidence, override average and BLOCK
+	if mlScore >= 90 {
+		finalScore = mlScore
+		decision = "BLOCK"
+		slog.Info("ML Absolute Override triggered", "ml_score", mlScore, "transaction_id", txID)
+	} else {
+		// Standard thresholds on weighted score
+		switch {
+		case finalScore > 70:
+			decision = "BLOCK"
+		case finalScore >= 30:
+			decision = "REVIEW"
+		default:
+			decision = "ALLOW"
+		}
+	}
+
 	resp := &models.RiskResponse{
 		TransactionID:  rulesResp.TransactionId,
-		Decision:       rulesResp.Decision,
-		RiskScore:      int(rulesResp.RiskScore),
+		Decision:       decision,
+		RiskScore:      finalScore,
 		TriggeredRules: convertRuleTriggers(rulesResp.TriggeredRules),
 		EvaluatedAt:    time.Now().UTC(),
 		Errors:         collectErrors(featureErr, velocityErr),

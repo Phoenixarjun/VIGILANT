@@ -43,8 +43,8 @@ func (r *Repository) HandleEvent(ctx context.Context, event *domain.RiskDecision
 			"decision":      event.Decision,
 			"riskScore":     event.RiskScore,
 			"timestamp":     event.Timestamp,
-			"deviceId":      nil,
-			"ipAddress":     nil,
+			"deviceId":      event.DeviceID,
+			"ipAddress":     event.IPAddress,
 		},
 		neo4j.EagerResultTransformer)
 	if err != nil {

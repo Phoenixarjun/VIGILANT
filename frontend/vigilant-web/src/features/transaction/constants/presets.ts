@@ -51,7 +51,55 @@ export const SAFE_PRESET: FormValues = {
   P_emaildomain: "gmail.com",
 };
 
+export const CC_FRAUD_FEATURES: Record<string, string> = {
+  Time: "406",
+  V1: "-2.312227",
+  V2: "1.951992",
+  V3: "-1.609851",
+  V4: "3.997906",
+  V5: "-0.522188",
+  V6: "-1.426545",
+  V7: "-2.537387",
+  V8: "1.391657",
+  V9: "-2.770089",
+  V10: "-2.772272",
+  V11: "3.202033",
+  V12: "-2.899907",
+  V13: "-0.595222",
+  V14: "-4.289254",
+  V15: "0.389724",
+  V16: "-1.140747",
+  V17: "-2.830056",
+  V18: "-0.016822",
+  V19: "0.416956",
+  V20: "0.126911",
+  V21: "0.517232",
+  V22: "-0.035049",
+  V23: "-0.465211",
+  V24: "0.320198",
+  V25: "0.044519",
+  V26: "0.17784",
+  V27: "0.261145",
+  V28: "-0.143276",
+  Time_Sin: "0.0295",
+  Time_Cos: "0.9995",
+  Amount_Log1p: "4.61502",
+  Amount_Cents: "9999",
+  Is_Psychological_Price: "1",
+  V14_x_V12: "12.43844",
+  V14_x_V10: "11.89088",
+  V12_x_V10: "8.03934",
+  V14_sq_plus_V12_sq: "26.80713",
+  V4_x_V14: "-17.14804",
+  Proxy_Velocity_5m: "5",
+  Mahalanobis_Distance: "18.5",
+  AE_Reconstruction_Error: "12.4",
+  iForest_Anomaly_Score: "0.65",
+};
+
 export const FRAUD_PRESET: FormValues = {
+  ...CC_FRAUD_FEATURES,
+
   transaction_id: "txn-fraud-" + Date.now(),
   user_id: "user_fraud_0091",
   device_id: "device-target-001",
@@ -81,17 +129,6 @@ export const FRAUD_PRESET: FormValues = {
   email_domain: "protonmail.com",
   _sim_scenario: "fraud",
 
-  Time: String(Math.floor(Date.now() / 1000)),
-  Time_Sin: "0.999",
-  Time_Cos: "0.034",
-  Amount_Log1p: "9.05",
-  Amount_Cents: "8500.00",
-  Is_Psychological_Price: "0",
-  Proxy_Velocity_5m: "12.0",
-  Mahalanobis_Distance: "9.7",
-  AE_Reconstruction_Error: "0.89",
-  iForest_Anomaly_Score: "0.45",
-
   TransactionAmt: "15000.00",
   ProductCD: "C",
   card4: "amex",
@@ -106,22 +143,16 @@ export function applyPresetToCCValues(
   values: FormValues,
   prefix: string,
 ): void {
-  const ccVals = [
-    "V1","V2","V3","V4","V5","V6","V7","V8","V9","V10",
-    "V11","V12","V13","V14","V15","V16","V17","V18","V19","V20",
-    "V21","V22","V23","V24","V25","V26","V27","V28",
-  ];
   if (prefix === "fraud") {
-    const extremes = [-25.0, 25.0];
-    for (const v of ccVals) {
-      values[v] = String(extremes[Math.floor(Math.random() * extremes.length)]);
+    for (const [k, v] of Object.entries(CC_FRAUD_FEATURES)) {
+      values[k] = v;
     }
-    values["V14_x_V12"] = String(25 * 25);
-    values["V14_x_V10"] = String(25 * 25);
-    values["V12_x_V10"] = String(25 * 25);
-    values["V14_sq_plus_V12_sq"] = String(2 * 25 * 25);
-    values["V4_x_V14"] = String(25 * 25);
   } else {
+    const ccVals = [
+      "V1","V2","V3","V4","V5","V6","V7","V8","V9","V10",
+      "V11","V12","V13","V14","V15","V16","V17","V18","V19","V20",
+      "V21","V22","V23","V24","V25","V26","V27","V28",
+    ];
     for (const v of ccVals) {
       values[v] = String(Math.random() * 2 - 1);
     }
