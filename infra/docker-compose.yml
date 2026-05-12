@@ -157,7 +157,7 @@ services:
 
   # Elasticsearch
   elasticsearch:
-    image: elasticsearch:8.12.2
+    image: elasticsearch:7.17.10
     container_name: vigilant-elasticsearch
     environment:
       - discovery.type=single-node
@@ -167,6 +167,11 @@ services:
       - "9200:9200"
     volumes:
       - elastic_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
 
   # Qdrant Vector DB
   qdrant:
@@ -394,7 +399,7 @@ services:
       redpanda:
         condition: service_started
       elasticsearch:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8103/actuator/health || exit 1"]
       interval: 30s

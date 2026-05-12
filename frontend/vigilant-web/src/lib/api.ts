@@ -1,7 +1,9 @@
 import Cookies from 'js-cookie';
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { env } from '@/config/env';
 
 export const api = axios.create({
+  baseURL: env.NEXT_PUBLIC_API_GATEWAY_URL,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',

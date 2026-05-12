@@ -11,8 +11,8 @@ RUN apk add --no-cache maven
 # Copy pom.xml first for dependency layer caching
 COPY pom.xml .
 
-# Download dependencies offline
-RUN mvn dependency:go-offline -B || true
+# Download dependencies
+# RUN mvn dependency:go-offline -B || true
 
 # Copy source and build
 COPY src ./src

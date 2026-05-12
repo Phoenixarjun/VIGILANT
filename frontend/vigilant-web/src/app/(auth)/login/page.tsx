@@ -49,7 +49,18 @@ export default function LoginPage() {
       if (requiresPasswordChange) {
         router.push('/change-password');
       } else {
-        router.push('/');
+        const user = useAuthStore.getState().user;
+        if (user?.role === 'ADMIN') {
+          router.push('/admin');
+        } else if (user?.role === 'INVESTIGATOR') {
+          router.push('/investigator');
+        } else if (user?.role === 'MLE') {
+          router.push('/mle');
+        } else if (user?.role === 'OPS') {
+          router.push('/ops');
+        } else {
+          router.push('/');
+        }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Invalid email or password. Please try again.";

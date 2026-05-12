@@ -9,7 +9,7 @@ import org.springframework.data.elasticsearch.annotations.FieldType;
 import java.time.Instant;
 import java.util.Map;
 
-@Document(indexName = "audit_records")
+@Document(indexName = "audit_records", createIndex = false)
 @Getter
 @Setter
 @Builder
@@ -18,10 +18,14 @@ import java.util.Map;
 public class AuditDocument {
 
     @Id
+    @Field(type = FieldType.Keyword)
     private String id;
 
     @Field(type = FieldType.Keyword)
     private String transactionId;
+
+    @Field(type = FieldType.Keyword)
+    private String userId;
 
     @Field(type = FieldType.Keyword)
     private String decision;

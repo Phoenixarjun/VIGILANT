@@ -27,6 +27,9 @@ public class AuditRecord {
     @Column(name = "transaction_id", nullable = false, unique = true, length = 100)
     private String transactionId;
 
+    @Column(name = "user_id", length = 100)
+    private String userId;
+
     @Column(nullable = false, length = 20)
     private String decision;
 

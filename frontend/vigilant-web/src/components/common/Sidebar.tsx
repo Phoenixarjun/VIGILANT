@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Home, Bell, Users, ChevronLeft, ChevronRight, PlaySquare } from "lucide-react";
+import { Home, Users, ChevronLeft, ChevronRight, PlaySquare, ShieldAlert } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,9 +21,15 @@ const Sidebar = () => {
   if (role === "MLE") roleDisplayName = "ML Engineer";
   if (role === "OPS") roleDisplayName = "Operations";
 
+  // Dynamic Dashboard Link based on role
+  const dashboardHref = role === "INVESTIGATOR" ? "/investigator" : "/";
+
   const defaultLinks = [
-    { href: "/", label: "Dashboard", icon: Home },
-    { href: "/alerts", label: "Alerts", icon: Bell },
+    { href: dashboardHref, label: "Dashboard", icon: Home },
+  ];
+
+  const investigatorLinks = [
+    { href: "/investigator/queue", label: "Review Queue", icon: ShieldAlert },
   ];
 
   const adminLinks = [
@@ -31,7 +37,13 @@ const Sidebar = () => {
     { href: "/admin/simulator", label: "Chaos Simulator", icon: PlaySquare },
   ];
 
-  const allLinks = role === "ADMIN" ? [...defaultLinks, ...adminLinks] : defaultLinks;
+  // Compose links based on role
+  let allLinks = [...defaultLinks];
+  if (role === "ADMIN") {
+    allLinks = [...allLinks, ...adminLinks];
+  } else if (role === "INVESTIGATOR") {
+    allLinks = [...allLinks, ...investigatorLinks];
+  }
 
   return (
     <aside

@@ -30,6 +30,7 @@ public class KafkaAuditConsumer {
             log.debug("Processing RiskDecision event for transaction: {}", event.getTransactionId());
             auditService.processAuditEvent(
                     event.getTransactionId(),
+                    event.getUserId(),
                     event.getDecision(),
                     event.getRiskScore(),
                     event.getFullPayload()

@@ -38,9 +38,18 @@ spring:
               predicates:
                 - Path=/api/v1/users/**
               metadata:
-                response-timeout: 5000
-                connect-timeout: 2000
+                response-timeout: 15000
+                connect-timeout: 5000
               filters:
+                - name: Retry
+                  args:
+                    retries: 3
+                    statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT
+                    methods: GET, POST, DELETE, PATCH
+                    backoff:
+                      firstBackoff: 500ms
+                      maxBackoff: 2000ms
+                      factor: 2
                 - name: RequestRateLimiter
                   args:
                     redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:50}
