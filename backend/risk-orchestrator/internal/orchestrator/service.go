@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 	"sync"
 	"time"
 
@@ -125,6 +126,7 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 		Amount:        req.Amount,
 		Currency:      req.Currency,
 		DeviceID:      req.DeviceID,
+		IPAddress:     req.IPAddress,
 		Features:      *featureData,
 		Velocity:      *velocityData,
 	}
@@ -150,6 +152,11 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 			TriggeredRules: []models.RuleTrigger{},
 			EvaluatedAt:    time.Now().UTC(),
 			Errors:         collectErrors(featureErr, velocityErr),
+			UserID:         req.UserID,
+			DeviceID:       req.DeviceID,
+			IPAddress:      req.IPAddress,
+			Amount:         req.Amount,
+			Currency:       req.Currency,
 		}
 		o.WriteToOutbox(ctx, resp)
 		return resp, nil
@@ -162,6 +169,11 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 		TriggeredRules: convertRuleTriggers(rulesResp.TriggeredRules),
 		EvaluatedAt:    time.Now().UTC(),
 		Errors:         collectErrors(featureErr, velocityErr),
+		UserID:         req.UserID,
+		DeviceID:       req.DeviceID,
+		IPAddress:      req.IPAddress,
+		Amount:         req.Amount,
+		Currency:       req.Currency,
 	}
 	o.WriteToOutbox(ctx, resp)
 	return resp, nil
@@ -177,9 +189,10 @@ func (o *Orchestrator) ExecuteSaga(ctx context.Context, tenantID string, rawPayl
 
 	txID, _ := rawPayload["transaction_id"].(string)
 	userID, _ := rawPayload["user_id"].(string)
-	amount, _ := rawPayload["amount"].(float64)
+	amount := parseAmount(rawPayload["amount"])
 	currency, _ := rawPayload["currency"].(string)
 	deviceID, _ := rawPayload["device_id"].(string)
+	ipAddress, _ := rawPayload["ip_address"].(string)
 
 	featureChan := make(chan *models.FeatureRecord, 1)
 	velocityChan := make(chan *models.VelocityData, 1)
@@ -242,6 +255,7 @@ func (o *Orchestrator) ExecuteSaga(ctx context.Context, tenantID string, rawPayl
 		Amount:        amount,
 		Currency:      currency,
 		DeviceID:      deviceID,
+		IPAddress:     ipAddress,
 		Features:      *featureData,
 		Velocity:      *velocityData,
 	}
@@ -252,6 +266,7 @@ func (o *Orchestrator) ExecuteSaga(ctx context.Context, tenantID string, rawPayl
 		Amount:        amount,
 		Currency:      currency,
 		DeviceID:      deviceID,
+		IPAddress:     ipAddress,
 	}
 
 	rulesResp, err := o.evaluateRules(ctx, req, enriched)
@@ -267,6 +282,11 @@ func (o *Orchestrator) ExecuteSaga(ctx context.Context, tenantID string, rawPayl
 			TriggeredRules: []models.RuleTrigger{},
 			EvaluatedAt:    time.Now().UTC(),
 			Errors:         collectErrors(featureErr, velocityErr),
+			UserID:         userID,
+			DeviceID:       deviceID,
+			IPAddress:      ipAddress,
+			Amount:         amount,
+			Currency:       currency,
 		}
 		return resp, nil
 	}
@@ -299,6 +319,11 @@ func (o *Orchestrator) ExecuteSaga(ctx context.Context, tenantID string, rawPayl
 		TriggeredRules: convertRuleTriggers(rulesResp.TriggeredRules),
 		EvaluatedAt:    time.Now().UTC(),
 		Errors:         collectErrors(featureErr, velocityErr),
+		UserID:         userID,
+		DeviceID:       deviceID,
+		IPAddress:      ipAddress,
+		Amount:         amount,
+		Currency:       currency,
 	}
 	return resp, nil
 }
@@ -331,6 +356,7 @@ func (o *Orchestrator) evaluateRules(ctx context.Context, req *models.RiskReques
 		Amount:        payload.Amount,
 		Currency:      payload.Currency,
 		DeviceId:      payload.DeviceID,
+		IpAddress:     payload.IPAddress,
 		Features:      features,
 	}
 
@@ -413,4 +439,25 @@ func (g *errGroup) Wait() error {
 		return g.ctx.Err()
 	}
 	return nil
+}
+
+func parseAmount(v interface{}) float64 {
+	if v == nil {
+		return 0.0
+	}
+	switch val := v.(type) {
+	case float64:
+		return val
+	case float32:
+		return float64(val)
+	case int:
+		return float64(val)
+	case int64:
+		return float64(val)
+	case string:
+		f, _ := strconv.ParseFloat(val, 64)
+		return f
+	default:
+		return 0.0
+	}
 }

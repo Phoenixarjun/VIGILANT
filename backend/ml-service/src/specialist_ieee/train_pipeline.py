@@ -144,6 +144,9 @@ def run_pipeline():
     print(f" FINAL CHAMPION PR-AUC: {final_pr_auc:.5f}")
     print("=" * 50)
 
+    with open(ARTIFACT_DIR / "vigilantIEEE_metrics.json", "w") as f:
+        json.dump({"pr_auc": round(final_pr_auc, 4)}, f)
+
     # ── 9. Artifact Export ────────────────────────────────────────────────────
     print("Stage 9: Exporting Artifacts...")
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)

@@ -27,6 +27,9 @@ public class AuditRecord {
     @Column(name = "transaction_id", nullable = false, unique = true, length = 100)
     private String transactionId;
 
+    @Column(name = "user_id", length = 100)
+    private String userId;
+
     @Column(nullable = false, length = 20)
     private String decision;
 
@@ -39,6 +42,15 @@ public class AuditRecord {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "resolution_status", length = 20)
+    private String resolutionStatus;
+
+    @Column(name = "investigator_id", length = 100)
+    private String investigatorId;
+
+    @Column(name = "resolved_at")
+    private Instant resolvedAt;
 
     @PrePersist
     protected void onCreate() {

@@ -8,6 +8,7 @@ type RiskRequest struct {
 	Amount        float64 `json:"amount"`
 	Currency      string  `json:"currency"`
 	DeviceID      string  `json:"device_id"`
+	IPAddress     string  `json:"ip_address"`
 	Timestamp     int64   `json:"timestamp_ms"`
 }
 
@@ -33,6 +34,7 @@ type EnrichedPayload struct {
 	Amount        float64       `json:"amount"`
 	Currency      string        `json:"currency"`
 	DeviceID      string        `json:"device_id"`
+	IPAddress     string        `json:"ip_address"`
 	Features      FeatureRecord `json:"features"`
 	Velocity      VelocityData  `json:"velocity"`
 }
@@ -44,6 +46,13 @@ type RiskResponse struct {
 	TriggeredRules []RuleTrigger       `json:"triggered_rules,omitempty"`
 	EvaluatedAt    time.Time           `json:"evaluated_at"`
 	Errors         []OrchestratorError `json:"errors,omitempty"`
+
+	// Carry-forward context ("Fat Event" fields)
+	UserID    string  `json:"user_id"`
+	DeviceID  string  `json:"device_id"`
+	IPAddress string  `json:"ip_address"`
+	Amount    float64 `json:"amount"`
+	Currency  string  `json:"currency"`
 }
 
 type OrchestratorError struct {

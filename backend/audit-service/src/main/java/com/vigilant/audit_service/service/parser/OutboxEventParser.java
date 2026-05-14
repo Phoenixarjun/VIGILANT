@@ -50,15 +50,23 @@ public class OutboxEventParser {
             JsonNode payload = objectMapper.readTree(payloadJson);
             String decision = payload.path(FIELD_DECISION).asText("UNKNOWN");
             int riskScore = payload.path(FIELD_RISK_SCORE).asInt(0);
+            
+            // Extract userId - try common field names
+            String userId = payload.path("user_id").asText("");
+            if (userId.isBlank()) userId = payload.path("userId").asText("");
+            if (userId.isBlank()) userId = payload.path("customer_id").asText("");
+            if (userId.isBlank()) userId = payload.path("customer").asText("");
+            if (userId.isBlank()) userId = payload.path("user").asText("UNKNOWN");
 
             String fullPayload = objectMapper.writeValueAsString(root);
 
-            return Optional.of(new RiskDecisionEvent(
-                    transactionId,
-                    decision,
-                    riskScore,
-                    fullPayload
-            ));
+            return Optional.of(RiskDecisionEvent.builder()
+                    .transactionId(transactionId)
+                    .userId(userId)
+                    .decision(decision)
+                    .riskScore(riskScore)
+                    .fullPayload(fullPayload)
+                    .build());
 
         } catch (Exception e) {
             log.error("Failed to parse outbox event: {}", e.getMessage(), e);

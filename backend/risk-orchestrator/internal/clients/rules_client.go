@@ -88,6 +88,7 @@ type EvaluateRequest struct {
 	Amount        float64   `json:"amount"`
 	Currency      string    `json:"currency"`
 	DeviceId      string    `json:"device_id"`
+	IpAddress     string    `json:"ip_address"`
 	Features      *Features `json:"features"`
 }
 
