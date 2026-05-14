@@ -76,6 +76,11 @@ def _get_deployed_at(tenant: str) -> Optional[str]:
         return None
 
 
+from app.services.model_routing_service import ModelRoutingService
+
+# Global service instance
+routing_service = ModelRoutingService()
+
 def get_active_models() -> dict:
     tenants = [
         ("ieee", "vigilant-ieee-champion"),
@@ -85,12 +90,18 @@ def get_active_models() -> dict:
     for tenant, display_name in tenants:
         metrics = _load_metrics(tenant)
         deployed_at = _get_deployed_at(tenant)
+        
+        # Check Redis for champion status
+        current_champion = routing_service.get_current_champion(tenant)
+        is_champion = (current_champion == display_name)
+        
         active_models.append(
             {
                 "id": tenant,
                 "name": display_name,
                 "pr_auc": metrics.get("pr_auc") if isinstance(metrics, dict) else None,
                 "deployed_at": deployed_at,
+                "is_champion": is_champion
             }
         )
     return {

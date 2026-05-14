@@ -150,18 +150,25 @@ export default function ModelRoutingPage() {
                     <Card key={idx} className="bg-[var(--bg-surface)] border-[var(--border)] p-6 hover:border-[#5B4BFF]/50 transition-colors group">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-6">
-                                <div className="p-4 bg-[var(--bg-main)] rounded-2xl border border-[var(--border)] text-[#5B4BFF] group-hover:scale-110 transition-transform">
-                                    <ShieldCheck className="h-8 w-8" />
+                                <div className={`p-4 rounded-2xl border transition-all duration-500 ${model.is_champion ? 'bg-[#2ECC71]/10 border-[#2ECC71]/30 text-[#2ECC71] shadow-[0_0_20px_rgba(46,204,113,0.1)]' : 'bg-[var(--bg-main)] border-[var(--border)] text-[#5B4BFF] group-hover:scale-110'}`}>
+                                    {model.is_champion ? <Zap className="h-8 w-8" /> : <ShieldCheck className="h-8 w-8" />}
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black text-[var(--text-tertiary)] uppercase tracking-widest mb-1">Model Version Hash</p>
+                                    <div className="flex items-center gap-3 mb-1">
+                                      <p className="text-[10px] font-black text-[var(--text-tertiary)] uppercase tracking-widest">Model Version Hash</p>
+                                      {model.is_champion && (
+                                        <span className="px-3 py-0.5 bg-[#2ECC71] text-black text-[8px] font-black uppercase tracking-widest rounded-full animate-pulse">
+                                          CURRENT CHAMPION
+                                        </span>
+                                      )}
+                                    </div>
                                     <h3 className="text-2xl font-black italic tracking-tighter uppercase font-mono">{model.name}</h3>
                                 </div>
                             </div>
                             <div className="flex items-center gap-10 text-right">
                                 <div>
                                     <p className="text-[10px] font-black text-[var(--text-tertiary)] uppercase tracking-widest mb-1">PR-AUC Score</p>
-                                    <span className="text-xl font-black text-[#2ECC71] italic tracking-tighter">
+                                    <span className={`text-xl font-black italic tracking-tighter ${model.pr_auc && model.pr_auc > 0.7 ? 'text-[#2ECC71]' : 'text-[#F4A261]'}`}>
                                         {model.pr_auc !== null ? model.pr_auc.toFixed(4) : "N/A"}
                                     </span>
                                 </div>
@@ -173,15 +180,21 @@ export default function ModelRoutingPage() {
                                 </div>
                                 <Button 
                                     onClick={() => handlePromote(model.id, model.name)}
-                                    disabled={promotingId === model.id}
-                                    className="h-14 px-8 rounded-xl font-black uppercase tracking-widest text-[10px] bg-[#5B4BFF] hover:bg-[#7C6CF0] text-white shadow-lg flex items-center gap-2"
+                                    disabled={promotingId === model.id || model.is_champion}
+                                    className={`h-14 px-8 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg flex items-center gap-2 transition-all duration-300 ${
+                                      model.is_champion 
+                                        ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed border border-zinc-700' 
+                                        : 'bg-[#5B4BFF] hover:bg-[#7C6CF0] text-white'
+                                    }`}
                                   >
                                     {promotingId === model.id ? (
                                       <RefreshCw className="h-4 w-4 animate-spin" />
+                                    ) : model.is_champion ? (
+                                      <ShieldCheck className="h-4 w-4" />
                                     ) : (
                                       <Zap className="h-4 w-4" />
                                     )}
-                                    {promotingId === model.id ? "Promoting..." : "Promote Model"}
+                                    {promotingId === model.id ? "Promoting..." : model.is_champion ? "Champion Active" : "Promote Model"}
                                 </Button>
                             </div>
                         </div>

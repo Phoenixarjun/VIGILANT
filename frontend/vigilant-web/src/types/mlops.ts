@@ -9,9 +9,11 @@ export interface ModelPerformance {
 }
 
 export interface ActiveModel {
+  id: string;
   name: string;
   pr_auc: number | null;
   deployed_at: string | null;
+  is_champion: boolean;
 }
 
 export interface ActiveModelsResponse {

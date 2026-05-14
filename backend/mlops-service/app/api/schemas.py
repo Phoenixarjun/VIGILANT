@@ -19,12 +19,14 @@ class ActiveModel(BaseModel):
     name: str
     pr_auc: Optional[float]
     deployed_at: Optional[str]
+    is_champion: bool = False
 
 class ModelMetricsSchema(BaseModel):
     id: str
     name: str
     pr_auc: Optional[float] = None
     deployed_at: Optional[str] = None
+    is_champion: bool = False
 
 class ActiveModelsResponse(BaseModel):
     active_models: List[ModelMetricsSchema]
