@@ -8,5 +8,8 @@ public record AuditResponseDTO(
         String decision,
         int riskScore,
         String fullPayload,
-        Instant createdAt
+        Instant createdAt,
+        String resolutionStatus,
+        String investigatorId,
+        Instant resolvedAt
 ) {}

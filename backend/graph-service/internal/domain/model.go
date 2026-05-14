@@ -21,6 +21,23 @@ type RiskDecisionEvent struct {
 	ProcessedAt   time.Time
 }
 
+type GraphNode struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Group string `json:"group"`
+}
+
+type GraphLink struct {
+	Source string `json:"source"`
+	Target string `json:"target"`
+	Label  string `json:"label"`
+}
+
+type GraphResponse struct {
+	Nodes []GraphNode `json:"nodes"`
+	Links []GraphLink `json:"links"`
+}
+
 type DebeziumEnvelope struct {
 	After DebeziumAfter `json:"after"`
 }

@@ -118,3 +118,33 @@ body {
   color: var(--text-primary);
   font-family: 'Inter', system-ui, sans-serif;
 }
+
+/* AG Grid Dark Theme Overrides - Global Scope */
+.ag-theme-quartz-dark {
+  --ag-background-color: #020617 !important;
+  --ag-header-background-color: #0f172a !important;
+  --ag-header-foreground-color: #94a3b8 !important;
+  --ag-foreground-color: #f8fafc !important;
+  --ag-border-color: #1f2937 !important;
+  --ag-row-hover-color: #1e293b !important;
+  --ag-selected-row-background-color: #1e293b !important;
+  --ag-odd-row-background-color: #020617 !important;
+  --ag-font-family: 'Inter', system-ui, sans-serif !important;
+  --ag-font-size: 11px !important;
+  --ag-grid-size: 4px !important;
+}
+
+.ag-theme-quartz-dark .ag-row {
+  background-color: #020617 !important;
+  color: #f8fafc !important;
+}
+
+.ag-theme-quartz-dark .ag-header {
+  background-color: #0f172a !important;
+  border-bottom: 1px solid #1f2937 !important;
+}
+
+.ag-theme-quartz-dark .ag-root-wrapper {
+  background-color: #020617 !important;
+  border-radius: 24px !important;
+}

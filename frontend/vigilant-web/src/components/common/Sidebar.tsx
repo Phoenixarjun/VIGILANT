@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Home, Users, ChevronLeft, ChevronRight, PlaySquare, ShieldAlert } from "lucide-react";
+import { Home, Users, ChevronLeft, ChevronRight, PlaySquare, ShieldAlert, LayoutDashboard, Activity, Brain, GitBranch, Database } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -22,10 +22,10 @@ const Sidebar = () => {
   if (role === "OPS") roleDisplayName = "Operations";
 
   // Dynamic Dashboard Link based on role
-  const dashboardHref = role === "INVESTIGATOR" ? "/investigator" : "/";
+  const dashboardHref = role === "ADMIN" ? "/admin" : (role === "INVESTIGATOR" ? "/investigator" : (role === "MLE" ? "/mle" : "/"));
 
   const defaultLinks = [
-    { href: dashboardHref, label: "Dashboard", icon: Home },
+    { href: dashboardHref, label: "Dashboard", icon: role === "ADMIN" ? LayoutDashboard : Home },
   ];
 
   const investigatorLinks = [
@@ -37,12 +37,21 @@ const Sidebar = () => {
     { href: "/admin/simulator", label: "Chaos Simulator", icon: PlaySquare },
   ];
 
+  const mleLinks = [
+    { href: "/mle", label: "Command Center", icon: Activity },
+    { href: "/mle/models", label: "Model Routing", icon: GitBranch },
+    { href: "/mle/drift", label: "Drift Monitor", icon: Brain },
+    { href: "/mle/pipeline", label: "Ingestion Pipeline", icon: Database },
+  ];
+
   // Compose links based on role
   let allLinks = [...defaultLinks];
   if (role === "ADMIN") {
     allLinks = [...allLinks, ...adminLinks];
   } else if (role === "INVESTIGATOR") {
     allLinks = [...allLinks, ...investigatorLinks];
+  } else if (role === "MLE") {
+    allLinks = [...allLinks, ...mleLinks];
   }
 
   return (
@@ -63,7 +72,7 @@ const Sidebar = () => {
           const isActive = pathname === link.href || pathname.startsWith(link.href + "/");
           return (
             <Link
-              key={link.href}
+              key={`${link.href}-${link.label}`}
               href={link.href}
               className={`flex items-center rounded-lg py-3 font-medium transition-all ${
                 isCollapsed ? "justify-center px-0" : "px-4 gap-3"

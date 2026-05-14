@@ -333,6 +333,7 @@ services:
       - SPRING_DATA_REDIS_HOST=valkey-orchestrator
       - SPRING_DATA_REDIS_PORT=6379
       - USER_SERVICE_URL=http://user-auth-service:8101
+      - MLOPS_SERVICE_URL=http://mlops-service:8106
     depends_on:
       user-auth-service:
         condition: service_started
@@ -443,6 +444,7 @@ services:
       - TOPIC_NAME=vigilant.public.outbox_events
       - BATCH_SIZE=100
       - POLLING_MS=250
+      - SERVER_PORT=8085
     depends_on:
       neo4j:
         condition: service_started
@@ -475,6 +477,51 @@ services:
         condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8104/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Feedback Service (Java Spring Boot)
+  feedback-service:
+    build:
+      context: ../backend/feedback-service
+      dockerfile: Dockerfile
+    container_name: vigilant-feedback-service
+    ports:
+      - "8105:8105"
+    env_file:
+      - ../backend/feedback-service/.env
+    environment:
+      - SERVER_PORT=8105
+      - SPRING_KAFKA_CONSUMER_PROPERTIES_SPRING_JSON_VALUE_DEFAULT_TYPE=com.vigilant.feedback_service.domain.model.FeedbackEvent
+    depends_on:
+      postgres-audit:
+        condition: service_started
+      redpanda:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8105/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MLOps Service (Python FastAPI - BFF)
+  mlops-service:
+    build:
+      context: ../backend/mlops-service
+      dockerfile: Dockerfile
+    container_name: vigilant-mlops-service
+    ports:
+      - "8106:8106"
+    env_file:
+      - ../backend/mlops-service/.env
+    volumes:
+      - ../mock_s3_bucket/models:/app/models
+    depends_on:
+      postgres-audit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8106/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3

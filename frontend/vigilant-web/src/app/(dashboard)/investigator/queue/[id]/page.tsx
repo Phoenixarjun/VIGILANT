@@ -6,6 +6,8 @@ import { ChevronLeft, ShieldAlert, RefreshCw, Activity, Search } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { useTransactionDetail } from "@/features/investigator/hooks/useTransactionDetail";
 import { TransactionContext } from "@/features/investigator/components/TransactionContext";
+import { FraudRingGraph } from "@/features/investigator/components/FraudRingGraph";
+import { ActionPanel } from "@/features/investigator/components/ActionPanel";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -16,7 +18,7 @@ export default function TransactionDetailPage({ params }: PageProps) {
   const resolvedParams = React.use(params);
   const id = resolvedParams.id;
 
-  const { data, loading, error } = useTransactionDetail(id);
+  const { data, loading, error, refetch } = useTransactionDetail(id);
 
   if (loading) {
     return (
@@ -84,12 +86,19 @@ export default function TransactionDetailPage({ params }: PageProps) {
         {/* Workspace Grid */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
           {/* Main Context Panel */}
-          <div className="xl:col-span-2">
+          <div className="xl:col-span-2 space-y-10">
              <TransactionContext data={data} />
+             <FraudRingGraph userId={data.userId || "GUEST"} />
           </div>
 
           {/* Side Intelligence Panel */}
           <div className="space-y-10">
+             <ActionPanel 
+                transactionId={id} 
+                resolutionStatus={data.resolutionStatus}
+                onActionSuccess={refetch}
+             />
+
              <div className="bg-zinc-900/20 border border-zinc-800/40 rounded-[2rem] p-8 space-y-6">
                 <h3 className="text-lg font-black uppercase tracking-tighter italic flex items-center gap-3">
                    <Activity className="h-5 w-5 text-[#2ECC71]" />

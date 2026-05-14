@@ -1,6 +1,7 @@
 package com.vigilant.audit_service.controller;
 
 import com.vigilant.audit_service.controller.dto.AuditResponseDTO;
+import com.vigilant.audit_service.controller.dto.FeedbackRequestDTO;
 import com.vigilant.audit_service.controller.dto.InvestigatorStatsDTO;
 import com.vigilant.audit_service.controller.dto.PaginatedResult;
 import com.vigilant.audit_service.service.AuditSearchService;
@@ -41,5 +42,14 @@ public class AuditController {
     public ResponseEntity<String> syncElasticsearch() {
         auditService.syncElasticsearch();
         return ResponseEntity.ok("Synchronization started in background. Check logs for progress.");
+    }
+
+    @PostMapping("/{transactionId}/feedback")
+    public ResponseEntity<Void> submitFeedback(
+            @PathVariable String transactionId,
+            @RequestBody FeedbackRequestDTO feedback) {
+        
+        auditService.submitFeedback(transactionId, feedback);
+        return ResponseEntity.accepted().build();
     }
 }

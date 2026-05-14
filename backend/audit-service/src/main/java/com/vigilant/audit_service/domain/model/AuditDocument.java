@@ -38,4 +38,13 @@ public class AuditDocument {
 
     @Field(type = FieldType.Date)
     private Instant createdAt;
+
+    @Field(type = FieldType.Keyword)
+    private String resolutionStatus;
+
+    @Field(type = FieldType.Keyword)
+    private String investigatorId;
+
+    @Field(type = FieldType.Date)
+    private Instant resolvedAt;
 }

@@ -14,7 +14,6 @@ import com.vigilant.audit_service.domain.repository.AuditSearchRepository;
 import com.vigilant.audit_service.service.AuditSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -163,6 +162,9 @@ public class ElasticsearchAuditSearchService implements AuditSearchService {
                     .riskScore(record.getRiskScore())
                     .payload(parsePayload(record.getFullPayload()))
                     .createdAt(record.getCreatedAt())
+                    .resolutionStatus(record.getResolutionStatus())
+                    .investigatorId(record.getInvestigatorId())
+                    .resolvedAt(record.getResolvedAt())
                     .build();
 
             searchRepository.save(document);
@@ -188,7 +190,10 @@ public class ElasticsearchAuditSearchService implements AuditSearchService {
                 doc.getDecision(),
                 doc.getRiskScore() != null ? doc.getRiskScore() : 0,
                 fullPayload,
-                doc.getCreatedAt()
+                doc.getCreatedAt(),
+                doc.getResolutionStatus(),
+                doc.getInvestigatorId(),
+                doc.getResolvedAt()
         );
     }
 

@@ -43,6 +43,15 @@ public class AuditRecord {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "resolution_status", length = 20)
+    private String resolutionStatus;
+
+    @Column(name = "investigator_id", length = 100)
+    private String investigatorId;
+
+    @Column(name = "resolved_at")
+    private Instant resolvedAt;
+
     @PrePersist
     protected void onCreate() {
         if (id == null) {

@@ -5,6 +5,9 @@ export interface AuditResponseDTO {
   riskScore: number;
   fullPayload: string;
   createdAt: string;
+  resolutionStatus?: string;
+  investigatorId?: string;
+  resolvedAt?: string;
 }
 
 export interface PaginatedResult<T> {

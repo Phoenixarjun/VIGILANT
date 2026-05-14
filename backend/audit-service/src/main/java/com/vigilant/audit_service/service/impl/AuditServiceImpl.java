@@ -4,6 +4,8 @@ import com.vigilant.audit_service.domain.model.AuditRecord;
 import com.vigilant.audit_service.domain.repository.AuditRecordRepository;
 import com.vigilant.audit_service.service.AuditSearchService;
 import com.vigilant.audit_service.service.AuditService;
+import com.vigilant.audit_service.service.KafkaProducerService;
+import com.vigilant.audit_service.controller.dto.FeedbackRequestDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -22,6 +24,7 @@ public class AuditServiceImpl implements AuditService {
     private final AuditRecordRepository auditRecordRepository;
     private final AuditSearchService searchService;
     private final com.vigilant.audit_service.service.parser.OutboxEventParser eventParser;
+    private final KafkaProducerService kafkaProducerService;
 
     @Override
     @Transactional
@@ -109,5 +112,35 @@ public class AuditServiceImpl implements AuditService {
             }
         }
         log.info("Synchronization complete. Successfully indexed {} records.", count);
+    }
+
+    @Override
+    @Transactional
+    public void submitFeedback(String transactionId, FeedbackRequestDTO feedback) {
+        log.info("Processing feedback for transaction: {} [Status: {}]", transactionId, feedback.getStatus());
+        
+        AuditRecord record = auditRecordRepository.findByTransactionId(transactionId)
+                .orElseThrow(() -> new RuntimeException("Transaction not found: " + transactionId));
+
+        // 1. Update Database
+        record.setResolutionStatus(feedback.getStatus());
+        record.setInvestigatorId(feedback.getInvestigatorId());
+        record.setResolvedAt(Instant.now());
+        auditRecordRepository.save(record);
+
+        // 2. Dual-write to Elasticsearch
+        searchService.indexAuditRecord(record);
+
+        // 3. Publish to Kafka for ML Feedback Loop
+        String newLabel = "CONFIRM_FRAUD".equals(feedback.getStatus()) ? "fraud" : "safe";
+        com.vigilant.audit_service.domain.model.FeedbackEvent event = new com.vigilant.audit_service.domain.model.FeedbackEvent(
+                transactionId,
+                record.getRiskScore(),
+                newLabel,
+                feedback.getInvestigatorId(),
+                Instant.now()
+        );
+        
+        kafkaProducerService.publishFeedback(event);
     }
 }

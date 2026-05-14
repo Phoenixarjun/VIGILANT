@@ -105,6 +105,22 @@ spring:
                     redis-rate-limiter.requestedTokens: 1
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
+
+            - id: graph-service
+              uri: ${GRAPH_SERVICE_URL:http://graph-service:8085}
+              predicates:
+                - Path=/api/v1/graph/**
+              metadata:
+                response-timeout: 10000
+                connect-timeout: 5000
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:50}
+                    redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST_CAPACITY:100}
+                    redis-rate-limiter.requestedTokens: 1
+                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
+                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
             
             - id: stream-aggregator
               uri: ${STREAM_AGGREGATOR_URL:http://stream-aggregator:8086}
@@ -131,6 +147,22 @@ spring:
                 connect-timeout: 2000
               filters:
                 - RewritePath=/api/v1/transactions(?<segment>/?.*), /api/v1/ingest$\{segment}
+                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
+                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
+
+            - id: mlops-service
+              uri: ${MLOPS_SERVICE_URL:http://mlops-service:8106}
+              predicates:
+                - Path=/api/v1/mlops/**
+              metadata:
+                response-timeout: 5000
+                connect-timeout: 2000
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:50}
+                    redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST_CAPACITY:100}
+                    redis-rate-limiter.requestedTokens: 1
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
 
@@ -172,6 +204,7 @@ spring:
                   - Content-Type
                   - X-Requested-With
                   - X-User-Id
+                  - X-Tenant-Id
                   - X-API-Key
                   - X-Request-Id
                   - X-Correlation-Id

@@ -24,6 +24,9 @@ type Config struct {
 		BatchSize int
 		PollingMs int
 	}
+	Server struct {
+		Port string
+	}
 }
 
 func Load() *Config {
@@ -45,6 +48,7 @@ func Load() *Config {
 
 	cfg.Processing.BatchSize = getEnvInt("BATCH_SIZE", 100)
 	cfg.Processing.PollingMs = getEnvInt("POLLING_MS", 250)
+	cfg.Server.Port = getEnv("SERVER_PORT", "8085")
 
 	return cfg
 }

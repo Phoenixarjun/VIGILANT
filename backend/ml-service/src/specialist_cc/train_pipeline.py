@@ -50,7 +50,10 @@ def run_pipeline():
     y_pred_proba = model.predict_proba(X_val)[:, 1]
     pr_auc = average_precision_score(y_val, y_pred_proba)
     print(f"🏆 Validation PR-AUC: {pr_auc:.4f}")
-    
+
+    with open(ARTIFACT_DIR / "vigilantCC_metrics.json", "w") as f:
+        json.dump({"pr_auc": round(pr_auc, 4)}, f)
+
     print("8. Exporting Artifacts...")
     model.save_model(ARTIFACT_DIR / "vigilantCC.json")
     
