@@ -10,7 +10,7 @@ export interface DlqEvent {
   status: string;
 }
 
-const OPS_API_URL = process.env.OPS_API_URL || 'http://localhost:8090';
+const OPS_API_URL = process.env.NEXT_PUBLIC_API_GATEWAY_URL || 'http://localhost:8081';
 
 export async function fetchPendingDlq(): Promise<DlqEvent[]> {
   const url = `${OPS_API_URL}/ops/dlq`;

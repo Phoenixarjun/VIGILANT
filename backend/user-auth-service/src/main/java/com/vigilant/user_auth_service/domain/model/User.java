@@ -43,6 +43,10 @@ public class User {
     @Column(nullable = false, length = 50)
     private Role role;
 
+    @Column(name = "tenant_scope", nullable = false, length = 50)
+    @Builder.Default
+    private String tenantScope = "global";
+
     @Enumerated(EnumType.STRING)
     @Column(name = "account_status", nullable = false, length = 50)
     @Builder.Default

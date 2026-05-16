@@ -11,8 +11,23 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = Cookies.get('auth_token');
+  async (config: InternalAxiosRequestConfig) => {
+    let token: string | undefined;
+
+    if (typeof window === 'undefined') {
+      // Server-side: use next/headers
+      try {
+        const { cookies } = await import('next/headers');
+        const cookieStore = await cookies();
+        token = cookieStore.get('auth_token')?.value;
+      } catch (error) {
+        console.error('Error accessing server-side cookies:', error);
+      }
+    } else {
+      // Client-side: use js-cookie
+      token = Cookies.get('auth_token');
+    }
+
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }

@@ -177,6 +177,17 @@ spring:
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
 
+            - id: risk-orchestrator-ops
+              uri: ${RISK_ORCHESTRATOR_URL:http://risk-orchestrator:8090}
+              predicates:
+                - Path=/ops/**
+              metadata:
+                response-timeout: 5000
+                connect-timeout: 2000
+              filters:
+                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
+                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
+
           default-filters:
             - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
             - name: RequestSize
