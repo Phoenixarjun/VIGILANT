@@ -11,8 +11,28 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!isAuthenticated) {
       router.push("/login");
+      return;
     }
-  }, [isAuthenticated, router]);
+
+    // Role-based redirection to primary landing pages
+    switch (user?.role) {
+      case "ADMIN":
+        router.push("/admin");
+        break;
+      case "INVESTIGATOR":
+        router.push("/investigator/queue");
+        break;
+      case "MLE":
+        router.push("/mle");
+        break;
+      case "OPS":
+        router.push("/platform");
+        break;
+      default:
+        // Stay on home for unknown roles
+        break;
+    }
+  }, [isAuthenticated, user?.role, router]);
 
   if (!isAuthenticated || !user) {
     return null;

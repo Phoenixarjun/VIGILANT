@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     
     # Base directory for dynamic model scanning
     MODEL_BASE_DIR: Path = Path("/app/models")
+    
+    # Redis (Valkey) Connection - Loaded from VALKEY_URL env var
+    VALKEY_URL: str
+    
+    # Redis key prefix for champion routing
+    VALKEY_CHAMPION_KEY_PREFIX: str = "vigilant:routing:champion:"
 
     def __init__(self, **values):
         super().__init__(**values)

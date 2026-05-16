@@ -236,12 +236,50 @@ services:
       - ENVIRONMENT=development
       - LOG_LEVEL=INFO
       - MODEL_BASE_DIR=/app/models
+      - VALKEY_URL=redis://vigilant-valkey-features:6379/0
     volumes:
       - ../mock_s3_bucket/models:/app/models
+    depends_on:
+      valkey-features:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
       interval: 30s
       timeout: 10s
+      retries: 3
+
+  # PostgreSQL for Rules Engine
+  postgres-rules:
+    image: postgres:16-alpine
+    container_name: vigilant-db-rules
+    environment:
+      POSTGRES_USER: rules_admin
+      POSTGRES_PASSWORD: rules_password
+      POSTGRES_DB: rules_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - pg_rules_data:/var/lib/postgresql/data
+      - ../backend/rules-engine/seed.sql:/docker-entrypoint-initdb.d/seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rules_admin -d rules_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Valkey (Redis) Cache for Rules Engine
+  valkey-rules:
+    image: valkey/valkey:8.0-alpine
+    container_name: vigilant-valkey-rules
+    ports:
+      - "6382:6379"
+    volumes:
+      - valkey_rules_data:/data
+    command: ["valkey-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping"]
+      interval: 10s
+      timeout: 5s
       retries: 3
 
   # Rules Service (Go gRPC)
@@ -252,6 +290,16 @@ services:
     container_name: vigilant-rules-service
     ports:
       - "50051:50051"
+    environment:
+      - DB_URL=postgres://rules_admin:rules_password@postgres-rules:5432/rules_db?sslmode=disable
+      - REDIS_URL=redis://valkey-rules:6379/0
+      - GRPC_PORT=50051
+      - REDIS_RULES_CHANNEL=rules.updated
+    depends_on:
+      postgres-rules:
+        condition: service_healthy
+      valkey-rules:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "exit 0"]
       interval: 30s
@@ -270,7 +318,7 @@ services:
       - VALKEY_VELOCITY_URL=redis://vigilant-valkey-velocity:6379/0
     depends_on:
       valkey-velocity:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "exit 0"]
       interval: 30s
@@ -285,6 +333,7 @@ services:
     container_name: vigilant-risk-orchestrator
     ports:
       - "8089:8080"
+      - "8090:8090"
     environment:
       - FEATURE_SERVICE_URL=http://feature-service:8102
       - VELOCITY_SERVICE_ADDR=velocity-service:50052
@@ -530,9 +579,11 @@ volumes:
   pg_auth_data:
   pg_orchestrator_data:
   pg_audit_data:
+  pg_rules_data:
   valkey_orchestrator_data:
   valkey_velocity_data:
   valkey_features_data:
+  valkey_rules_data:
   elastic_data:
   neo4j_data:
   qdrant_data:

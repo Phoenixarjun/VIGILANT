@@ -13,7 +13,9 @@ import (
 	"time"
 
 	_ "github.com/lib/pq"
+	"github.com/vigilant/risk-orchestrator/internal/api"
 	"github.com/vigilant/risk-orchestrator/internal/clients"
+	"github.com/vigilant/risk-orchestrator/internal/infrastructure"
 	"github.com/vigilant/risk-orchestrator/internal/infrastructure/kafka"
 	"github.com/vigilant/risk-orchestrator/internal/orchestrator"
 	"github.com/vigilant/risk-orchestrator/internal/repository"
@@ -48,6 +50,7 @@ func main() {
 
 	var db *sql.DB
 	var outboxRepo *repository.OutboxRepository
+	var dlqRepo *infrastructure.DLQRepository
 	var err error
 
 	if dbURL != "" {
@@ -67,8 +70,13 @@ func main() {
 			slog.Error("failed to initialize outbox schema", "error", err)
 			os.Exit(1)
 		}
+		if err = infrastructure.InitDLQSchema(context.Background(), db); err != nil {
+			slog.Error("failed to initialize dlq schema", "error", err)
+			os.Exit(1)
+		}
 		outboxRepo = repository.NewOutboxRepository(db)
-		slog.Info("connected to postgres database")
+		dlqRepo = infrastructure.NewDLQRepository(db)
+		slog.Info("connected to postgres database and initialized schemas")
 	}
 
 	featureClient := clients.NewFeatureClient(featureURL)
@@ -126,11 +134,20 @@ func main() {
 		cancel()
 	}()
 
-	runConsumerLoop(ctx, consumer, orch)
+	if dlqRepo != nil {
+		opsServer := api.NewOpsServer(dlqRepo, kafkaBrokers, kafkaTopic)
+		go func() {
+			if err := opsServer.Start(":8090"); err != nil {
+				slog.Error("ops server failed", "error", err)
+			}
+		}()
+	}
+
+	runConsumerLoop(ctx, consumer, orch, dlqRepo)
 	slog.Info("risk-orchestrator shutdown complete")
 }
 
-func runConsumerLoop(ctx context.Context, consumer *kafka.Consumer, orch *orchestrator.Orchestrator) {
+func runConsumerLoop(ctx context.Context, consumer *kafka.Consumer, orch *orchestrator.Orchestrator, dlqRepo *infrastructure.DLQRepository) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -151,23 +168,39 @@ func runConsumerLoop(ctx context.Context, consumer *kafka.Consumer, orch *orches
 		tenantID := kafka.ExtractTenantID(msg)
 		if tenantID == "" {
 			slog.Warn("skipping message with no tenant_id", "topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset)
+			if dlqRepo != nil {
+				_ = dlqRepo.InsertDLQEvent(ctx, msg.Value, "missing tenant_id header")
+			}
+			consumer.CommitMessages(ctx, msg)
 			continue
 		}
 
 		var rawPayload map[string]interface{}
 		if err := json.Unmarshal(msg.Value, &rawPayload); err != nil {
-			slog.Error("failed to unmarshal kafka message", "error", err, "transaction_id", rawPayload["transaction_id"])
+			slog.Error("failed to unmarshal kafka message", "error", err)
+			if dlqRepo != nil {
+				_ = dlqRepo.InsertDLQEvent(ctx, msg.Value, "invalid json")
+			}
+			consumer.CommitMessages(ctx, msg)
 			continue
 		}
 
 		resp, err := orch.ExecuteSaga(ctx, tenantID, rawPayload)
 		if err != nil {
 			slog.Error("saga execution failed", "error", err, "transaction_id", rawPayload["transaction_id"])
+			if dlqRepo != nil {
+				_ = dlqRepo.InsertDLQEvent(ctx, msg.Value, "saga execution failed: "+err.Error())
+			}
+			consumer.CommitMessages(ctx, msg)
 			continue
 		}
 
 		if err := orch.WriteToOutbox(ctx, resp); err != nil {
-			slog.Error("outbox write failed - NOT committing offset", "error", err, "transaction_id", resp.TransactionID)
+			slog.Error("outbox write failed", "error", err, "transaction_id", resp.TransactionID)
+			if dlqRepo != nil {
+				_ = dlqRepo.InsertDLQEvent(ctx, msg.Value, "outbox write failed: "+err.Error())
+			}
+			consumer.CommitMessages(ctx, msg)
 			continue
 		}
 

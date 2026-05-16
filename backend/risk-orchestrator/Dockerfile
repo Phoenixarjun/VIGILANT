@@ -11,4 +11,5 @@ RUN apk --no-cache add ca-certificates
 WORKDIR /
 COPY --from=builder /app/orchestrator .
 EXPOSE 8080
+EXPOSE 8090
 ENTRYPOINT ["./orchestrator"]

@@ -3,144 +3,85 @@ package engine
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/vigilant/rules-engine/internal/domain"
 	proto "github.com/vigilant/rules-engine/proto"
-
-	"golang.org/x/sync/errgroup"
 )
 
-var ErrShortCircuit = fmt.Errorf("short_circuit")
-
 type Evaluator struct {
-	rules domain.RulesByCategory
+	cache *RuleCache
 }
 
-func NewEvaluator(rules domain.RulesByCategory) *Evaluator {
-	return &Evaluator{rules: rules}
+func NewEvaluator(cache *RuleCache) *Evaluator {
+	return &Evaluator{cache: cache}
 }
 
 func (e *Evaluator) Evaluate(ctx context.Context, req *proto.EvaluateRequest) (*proto.EvaluateResponse, error) {
-	amount := req.Amount
-	features := req.Features
-	riskScore := 0
-	var triggeredRules []*proto.RuleTrigger
-
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	eg, ctx := errgroup.WithContext(ctx)
-
-	results := make(chan *categoryResult, len(e.rules))
-
-	for category, rules := range e.rules {
-		category := category
-		rules := rules
-		eg.Go(func() error {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			default:
-				result := e.evaluateCategory(amount, features, category, rules)
-				results <- result
-				return nil
-			}
-		})
+	tenantID := req.TenantId
+	if tenantID == "" {
+		tenantID = "global"
 	}
 
-	go func() {
-		eg.Wait()
-		close(results)
-	}()
+	rules := e.cache.Get(tenantID)
+	
+	totalScore := int32(0)
+	var triggered []*proto.RuleTrigger
 
-	for result := range results {
-		for _, trigger := range result.triggered {
-			triggeredRules = append(triggeredRules, trigger.proto)
-			riskScore += trigger.severity.Score()
+	// FIX: Do NOT short-circuit. Evaluate ALL rules for the tenant.
+	for _, rule := range rules {
+		cond, err := rule.Condition()
+		if err != nil {
+			continue
 		}
 
-		if result.forcedBlock {
-			cancel()
-			return &proto.EvaluateResponse{
-				TransactionId:  req.TransactionId,
-				Decision:       string(proto.DecisionBlock),
-				RiskScore:      int32(riskScore),
-				TriggeredRules: triggeredRules,
-			}, nil
+		if evaluateCondition(req.Amount, req.Features, *cond) {
+			totalScore += int32(rule.ScoreModifier)
+			triggered = append(triggered, &proto.RuleTrigger{
+				RuleId:   rule.ID,
+				RuleName: rule.Name,
+				Severity: scoreToSeverity(rule.ScoreModifier),
+				Reason:   fmt.Sprintf("Rule triggered: %s (+%d)", rule.Name, rule.ScoreModifier),
+			})
 		}
 	}
 
-	var decisionStr string
-	if riskScore >= 100 {
-		decisionStr = string(proto.DecisionBlock)
-	} else if riskScore >= 50 {
-		decisionStr = string(proto.DecisionChallenge)
-	} else if riskScore >= 25 {
-		decisionStr = string(proto.DecisionChallenge)
-	} else {
-		decisionStr = string(proto.DecisionAllow)
+	// Final Decision Logic
+	var decision proto.Decision
+	switch {
+	case totalScore >= 100:
+		decision = proto.Decision_BLOCK
+	case totalScore >= 50:
+		decision = proto.Decision_CHALLENGE
+	default:
+		decision = proto.Decision_ALLOW
 	}
 
 	return &proto.EvaluateResponse{
 		TransactionId:  req.TransactionId,
-		Decision:       decisionStr,
-		RiskScore:      int32(riskScore),
-		TriggeredRules: triggeredRules,
+		Decision:       decision,
+		RiskScore:      totalScore,
+		TriggeredRules: triggered,
+		EvaluatedAt:    time.Now().UnixMilli(),
 	}, nil
 }
 
-type triggeredRule struct {
-	proto    *proto.RuleTrigger
-	severity domain.Severity
-}
-
-type categoryResult struct {
-	triggered   []triggeredRule
-	forcedBlock bool
-}
-
-func severityToString(s domain.Severity) string {
-	switch s {
-	case domain.SeverityLow:
-		return string(proto.SeverityInfo)
-	case domain.SeverityMedium:
-		return string(proto.SeverityWarning)
-	case domain.SeverityHigh:
-		return string(proto.SeverityCritical)
-	case domain.SeverityCritical:
-		return string(proto.SeverityCritical)
+func scoreToSeverity(score int) proto.Severity {
+	switch {
+	case score >= 100:
+		return proto.Severity_CRITICAL
+	case score >= 50:
+		return proto.Severity_MEDIUM
 	default:
-		return string(proto.SeverityInfo)
+		return proto.Severity_LOW
 	}
 }
 
-func (e *Evaluator) evaluateCategory(amount float64, features *proto.Features, category string, rules []domain.Rule) *categoryResult {
-	result := &categoryResult{}
-
-	for _, rule := range rules {
-		if e.evaluateCondition(amount, features, rule.Condition) {
-			trigger := triggeredRule{
-				proto: &proto.RuleTrigger{
-					RuleId:   rule.ID,
-					RuleName: rule.Name,
-					Severity: severityToString(rule.Severity),
-					Reason:   rule.Description,
-				},
-				severity: rule.Severity,
-			}
-			result.triggered = append(result.triggered, trigger)
-
-			if rule.Action.IsBlock() {
-				result.forcedBlock = true
-				return result
-			}
-		}
+func evaluateCondition(amount float64, features *proto.Features, cond domain.Condition) bool {
+	if features == nil {
+		return false
 	}
-
-	return result
-}
-
-func (e *Evaluator) evaluateCondition(amount float64, features *proto.Features, cond domain.Condition) bool {
+	
 	var fieldValue interface{}
 
 	switch cond.Field {
@@ -160,19 +101,22 @@ func (e *Evaluator) evaluateCondition(amount float64, features *proto.Features, 
 		return false
 	}
 
+	val := toFloat(fieldValue)
+	condVal := toFloat(cond.Value)
+
 	switch cond.Operator {
 	case "eq":
-		return fieldValue == cond.Value
+		return val == condVal
 	case "neq":
-		return fieldValue != cond.Value
+		return val != condVal
 	case "gt":
-		return toFloat(fieldValue) > toFloat(cond.Value)
+		return val > condVal
 	case "gte":
-		return toFloat(fieldValue) >= toFloat(cond.Value)
+		return val >= condVal
 	case "lt":
-		return toFloat(fieldValue) < toFloat(cond.Value)
+		return val < condVal
 	case "lte":
-		return toFloat(fieldValue) <= toFloat(cond.Value)
+		return val <= condVal
 	default:
 		return false
 	}
@@ -187,6 +131,8 @@ func toFloat(v interface{}) float64 {
 	case int:
 		return float64(val)
 	case int32:
+		return float64(val)
+	case int64:
 		return float64(val)
 	default:
 		return 0
