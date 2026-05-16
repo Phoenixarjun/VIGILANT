@@ -17,6 +17,7 @@ message EvaluateRequest {
   string currency = 4;
   string device_id = 5;
   Features features = 10;
+  string tenant_id = 11;
 }
 
 message Features {

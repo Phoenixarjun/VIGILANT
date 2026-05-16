@@ -11,8 +11,8 @@ type RulesHandler struct {
 	engine *engine.Evaluator
 }
 
-func NewRulesHandler(eng *engine.Evaluator) *RulesHandler {
-	return &RulesHandler{engine: eng}
+func NewRulesHandler(eval *engine.Evaluator) *RulesHandler {
+	return &RulesHandler{engine: eval}
 }
 
 func (h *RulesHandler) Evaluate(ctx context.Context, req *proto.EvaluateRequest) (*proto.EvaluateResponse, error) {

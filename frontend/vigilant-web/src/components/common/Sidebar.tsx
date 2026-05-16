@@ -8,10 +8,14 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-const Sidebar = () => {
+interface SidebarProps {
+  role?: string;
+}
+
+const Sidebar = ({ role: propsRole }: SidebarProps) => {
   const pathname = usePathname();
   const { user } = useAuthStore();
-  const role = user?.role;
+  const role = propsRole || user?.role;
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Determine elegant role text
@@ -22,7 +26,7 @@ const Sidebar = () => {
   if (role === "OPS") roleDisplayName = "Operations";
 
   // Dynamic Dashboard Link based on role
-  const dashboardHref = role === "ADMIN" ? "/admin" : (role === "INVESTIGATOR" ? "/investigator" : (role === "MLE" ? "/mle" : "/"));
+  const dashboardHref = role === "ADMIN" ? "/admin" : (role === "INVESTIGATOR" ? "/investigator" : (role === "MLE" ? "/mle" : (role === "OPS" ? "/platform" : "/")));
 
   const defaultLinks = [
     { href: dashboardHref, label: "Dashboard", icon: role === "ADMIN" ? LayoutDashboard : Home },
@@ -43,6 +47,12 @@ const Sidebar = () => {
     { href: "/mle/drift", label: "Drift Monitor", icon: Brain },
     { href: "/mle/pipeline", label: "Ingestion Pipeline", icon: Database },
   ];
+  
+  const opsLinks = [
+    { href: "/platform/telemetry", label: "System Health", icon: Activity },
+    { href: "/platform/rules", label: "Rules Engine", icon: Database },
+    { href: "/platform/dlq", label: "DLQ Manager", icon: ShieldAlert },
+  ];
 
   // Compose links based on role
   let allLinks = [...defaultLinks];
@@ -52,6 +62,8 @@ const Sidebar = () => {
     allLinks = [...allLinks, ...investigatorLinks];
   } else if (role === "MLE") {
     allLinks = [...allLinks, ...mleLinks];
+  } else if (role === "OPS") {
+    allLinks = [...allLinks, ...opsLinks];
   }
 
   return (

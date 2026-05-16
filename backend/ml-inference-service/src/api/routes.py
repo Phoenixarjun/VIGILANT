@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 import time
 import logging
+from pathlib import Path
 from src.schemas.requests import InferenceRequest
 from src.core.registry import registry
 
@@ -49,11 +50,12 @@ async def score_transaction(request: InferenceRequest):
         raise HTTPException(status_code=500, detail=error_msg)
     
     total_latency_ms = (time.perf_counter() - start_time) * 1000
-    
-    logger.info(f"✅ [PREDICTION] Result for '{tenant_id}': {score:.6f}")
+    model_name = Path(runner.model_path).name
+    logger.info(f"✅ [PREDICTION] Result for '{tenant_id}' using model '{model_name}': {score:.6f}")
     
     return {
         "tenant_id": tenant_id,
+        "model_name": model_name,
         "score": score,
         "is_fraud": score > 0.5,
         "latency_ms": total_latency_ms,

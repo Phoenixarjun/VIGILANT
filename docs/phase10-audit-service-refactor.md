@@ -515,9 +515,277 @@ docker compose up -d audit-service
 | SOLID Refactor | ✅ Complete | `OutboxEventParser`, `RiskDecisionEvent`, `KafkaAuditConsumer` |
 | ObjectMapper Fix | ✅ Complete | `AppConfig.java`, `pom.xml` |
 
-### Key Files
+---
+
+## Fraud Investigator REST API
+
+The audit service exposes a REST API that powers the **Fraud Investigator Dashboard** (`/investigator/` in the frontend). These endpoints are consumed by the Next.js frontend via the API Gateway.
+
+### Endpoints
+
+#### GET /api/v1/audits/queue
+
+Returns a paginated review queue of transactions needing investigator attention (decisions: `REVIEW`, `BLOCK`).
+
+**Query Parameters:** `page` (default: 0), `size` (default: 20)
+
+**Response:** `PaginatedResult<AuditResponseDTO>`
+```json
+{
+  "content": [
+    {
+      "transactionId": "txn-abc-123",
+      "userId": "user-456",
+      "decision": "REVIEW",
+      "riskScore": 87,
+      "fullPayload": "{...}",
+      "createdAt": "2026-05-15T10:00:00Z",
+      "resolutionStatus": null,
+      "investigatorId": null,
+      "resolvedAt": null
+    }
+  ],
+  "totalElements": 142,
+  "totalPages": 8,
+  "page": 0,
+  "size": 20
+}
+```
+
+#### GET /api/v1/audits/stats
+
+Returns investigator dashboard statistics.
+
+**Response:** `InvestigatorStatsDTO`
+```json
+{
+  "pendingReviews": 142,
+  "blocksToday": 37
+}
+```
+
+- `pendingReviews`: Count of records with `decision == REVIEW` (requires attention)
+- `blocksToday`: Count of records with `decision == BLOCK` since midnight UTC
+
+#### GET /api/v1/audits/{id}
+
+Returns the full audit record for a specific transaction ID.
+
+**Response:** `AuditResponseDTO` (same shape as queue items) or `404`
+
+#### POST /api/v1/audits/{transactionId}/feedback
+
+Submits investigator feedback on a transaction, triggering the ML feedback loop.
+
+**Request:**
+```json
+{
+  "status": "CONFIRM_FRAUD",
+  "investigatorId": "user-abc-123"
+}
+```
+
+**Status values:** `CONFIRM_FRAUD` | `MARK_SAFE`
+
+**Behavior:**
+1. Updates `audit_records` with `resolution_status`, `investigator_id`, `resolved_at`
+2. Re-indexes the updated record to Elasticsearch
+3. Publishes a `FeedbackEvent` to the `fraud.feedback` Kafka topic
+
+---
+
+## Feedback Loop (Kafka Producer)
+
+The audit service acts as the **bridge between investigator actions and the ML retraining pipeline** via Kafka.
+
+### FeedbackEvent (Domain Model)
+
+```java
+public record FeedbackEvent(
+    String transactionId,
+    Integer originalScore,
+    String newLabel,       // "fraud" | "safe"
+    String investigatorId,
+    Instant timestamp
+) {}
+```
+
+### KafkaProducerService
+
+The `KafkaProducerServiceImpl` publishes feedback events to the `fraud.feedback` topic using `KafkaTemplate<String, Object>`:
+
+- **Key:** `transactionId` (ensures ordering per transaction)
+- **Value:** `FeedbackEvent` serialized as JSON via Spring Kafka's `JsonSerializer`
+- **Async publish:** Returns `CompletableFuture` for non-blocking delivery
+- **Callbacks:** Logs success (with offset) or failure on completion
+
+### KafkaProducerConfig
+
+```yaml
+Producer:
+  key.serializer: StringSerializer
+  value.serializer: JsonSerializer
+  ADD_TYPE_INFO_HEADERS: false  # Prevents Jackson Instant/LocalDate serialization issues
+```
+
+### Feedback Pipeline Flow
 
 ```
+Investigator UI ──► Audit Service ──► Kafka (fraud.feedback) ──► Feedback Service ──► training_dataset table
+     │                     │
+     │                     └── Updates audit_records (resolution)
+     │
+     └── Also consumed by MLOps Service for drift monitoring
+```
+
+The downstream **Feedback Service** (Phase 15) consumes `fraud.feedback` events and persists them as labeled `TrainingDataset` records for future model retraining.
+
+---
+
+## Dual-Write: PostgreSQL + Elasticsearch (CQRS)
+
+The audit service implements a **CQRS (Command Query Responsibility Segregation)** pattern:
+
+### Write Model (PostgreSQL)
+
+| Table | `audit_records` | |
+|-------|-----------------|---|
+| `id` | UUID | Primary key |
+| `transaction_id` | VARCHAR(100) | Unique, indexed |
+| `user_id` | VARCHAR(100) | Extracted from payload |
+| `decision` | VARCHAR(20) | ALLOW / REVIEW / BLOCK |
+| `risk_score` | INTEGER | ML risk score (0-100) |
+| `full_payload` | JSONB/TEXT | Complete Debezium envelope |
+| `created_at` | TIMESTAMP | Immutable |
+| `resolution_status` | VARCHAR(20) | Set by investigator: CONFIRM_FRAUD / MARK_SAFE |
+| `investigator_id` | VARCHAR(100) | Who resolved it |
+| `resolved_at` | TIMESTAMP | When resolved |
+
+### Read Model (Elasticsearch)
+
+The `AuditDocument` is indexed into the `audit_records` Elasticsearch index with:
+
+- **Keyword fields** for exact matching: `transactionId`, `userId`, `decision`, `resolutionStatus`, `investigatorId`
+- **Object field** for flexible payload querying: `payload` (parsed JSON)
+- **Date field** for time-range queries: `createdAt`, `resolvedAt`
+- **Integer field** for range queries: `riskScore`
+
+### Dual-Write Flow
+
+1. `AuditServiceImpl.processAuditEvent()` persists to PostgreSQL
+2. `ElasticsearchAuditSearchService.indexAuditRecord()` indexes to Elasticsearch
+3. On feedback submission, both stores are updated atomically (transactional DB write + ES re-index)
+4. Manual sync available via `POST /api/v1/audits/sync` (re-indexes all REVIEW/BLOCK records)
+
+### Search Capabilities
+
+The `ElasticsearchAuditSearchService` supports advanced search via the native Elasticsearch query builder:
+
+- **Wildcard search** on `transactionId` (case-insensitive)
+- **Term match** on `userId`
+- **Terms match** on `decision.keyword` (`decision` is analyzed, `.keyword` is exact)
+- **Range queries** on `riskScore` and `createdAt`
+- **Sort** by `createdAt DESC`
+
+---
+
+## User ID Extraction
+
+The `OutboxEventParser` has been enhanced to extract `userId` from the risk decision payload. It tries multiple common field names:
+
+```java
+String userId = payload.path("user_id").asText("");
+if (userId.isBlank()) userId = payload.path("userId").asText("");
+if (userId.isBlank()) userId = payload.path("customer_id").asText("");
+if (userId.isBlank()) userId = payload.path("customer").asText("");
+if (userId.isBlank()) userId = payload.path("user").asText("UNKNOWN");
+```
+
+This extracted `userId` is:
+- Stored in the `audit_records.user_id` column
+- Indexed in Elasticsearch for investigator search
+- Used by the `syncElasticsearch()` method to recover missing userIds from existing records
+- Consumed by the Graph Service for Neo4j node creation
+
+---
+
+## Fraud Investigator Integration
+
+The audit service is the primary backend for the **Fraud Investigator** role in the frontend:
+
+### Frontend Pages
+
+| Route | Page | Data Source |
+|-------|------|-------------|
+| `/investigator` | Command Center | `GET /api/v1/audits/stats` |
+| `/investigator/queue` | Review Queue | `GET /api/v1/audits/queue` |
+| `/investigator/queue/[id]` | Transaction Detail | `GET /api/v1/audits/{id}` + Graph Service |
+
+### Frontend Feature Module
+
+The `features/investigator/` module includes:
+
+| Service | Endpoint | Purpose |
+|---------|----------|---------|
+| `stats.service.ts` | `GET /api/v1/audits/stats` | Pending reviews & blocks today |
+| `queue.service.ts` | `GET /api/v1/audits/queue` | Paginated review list |
+| `queue.service.ts` | `GET /api/v1/audits/{id}` | Transaction detail |
+| `graph.service.ts` | `GET /api/v1/graph/user/{id}` | Neo4j fraud ring graph (via Graph Service) |
+
+### Role-Based Access
+
+Pages under `/investigator/` are protected:
+- Allowed roles: `INVESTIGATOR`, `ADMIN`
+- Unauthorized users are redirected to the home page
+
+---
+
+## Updated Directory Structure
+
+```
+backend/audit-service/
+├── pom.xml                              # Removed security, added JSR310
+├── Dockerfile                          # Multi-stage build
+├── .dockerignore                      # Build exclusions
+├── src/main/java/com/vigilant/audit_service/
+│   ├── AuditServiceApplication.java
+│   ├── controller/
+│   │   ├── AuditController.java        # REST API for investigator
+│   │   └── dto/
+│   │       ├── AuditResponseDTO.java   # Response DTO
+│   │       ├── FeedbackRequestDTO.java # Feedback request
+│   │       ├── InvestigatorStatsDTO.java # Stats DTO
+│   │       └── PaginatedResult.java    # Generic paginated response
+│   ├── domain/
+│   │   ├── model/
+│   │   │   ├── AuditRecord.java        # JPA entity (PostgreSQL)
+│   │   │   ├── AuditDocument.java      # Elasticsearch document
+│   │   │   └── FeedbackEvent.java      # Kafka event model
+│   │   └── repository/
+│   │       ├── AuditRecordRepository.java  # JPA repository
+│   │       └── AuditSearchRepository.java  # ES repository
+│   ├── infrastructure/
+│   │   └── config/
+│   │       ├── AppConfig.java          # ObjectMapper singleton
+│   │       ├── ElasticsearchConfig.java # ES client config
+│   │       ├── KafkaConfig.java        # Kafka consumer config
+│   │       └── KafkaProducerConfig.java # Kafka producer config
+│   └── service/
+│       ├── AuditService.java           # Business logic interface
+│       ├── AuditSearchService.java     # Search interface + criteria
+│       ├── KafkaProducerService.java   # Kafka producer interface
+│       ├── impl/
+│       │   ├── AuditServiceImpl.java   # Core business logic + feedback
+│       │   ├── ElasticsearchAuditSearchService.java # ES search/query
+│       │   ├── KafkaAuditConsumer.java # Debezium event consumer
+│       │   └── KafkaProducerServiceImpl.java # Feedback publisher
+│       └── parser/
+│           ├── OutboxEventParser.java  # CDC envelope parser (+ userId extraction)
+│           └── RiskDecisionEvent.java  # Parsed event DTO
+└── src/main/resources/
+    └── application.yml
+```
+
 backend/audit-service/
 ├── pom.xml                              # Removed security, added JSR310
 ├── Dockerfile                          # Multi-stage build

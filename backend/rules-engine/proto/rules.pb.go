@@ -2,19 +2,29 @@ package proto
 
 import (
 	"context"
-	"net"
 
 	"google.golang.org/grpc"
 )
 
-type EvaluateRequest struct {
-	TransactionId string    `json:"transaction_id"`
-	UserId        string    `json:"user_id"`
-	Amount        float64   `json:"amount"`
-	Currency      string    `json:"currency"`
-	DeviceId      string    `json:"device_id"`
-	Features      *Features `json:"features"`
-}
+// Decision Enums
+type Decision int32
+
+const (
+	Decision_ALLOW     Decision = 0
+	Decision_CHALLENGE Decision = 1
+	Decision_REVIEW    Decision = 2
+	Decision_BLOCK     Decision = 3
+)
+
+// Severity Enums
+type Severity int32
+
+const (
+	Severity_LOW      Severity = 0
+	Severity_MEDIUM   Severity = 1
+	Severity_HIGH     Severity = 2
+	Severity_CRITICAL Severity = 3
+)
 
 type Features struct {
 	TotalSpent30D            float64 `json:"total_spent_30d"`
@@ -24,42 +34,83 @@ type Features struct {
 	IsNewProfile             bool    `json:"is_new_profile"`
 }
 
-type EvaluateResponse struct {
-	TransactionId  string         `json:"transaction_id"`
-	Decision       string         `json:"decision"`
-	RiskScore      int32          `json:"risk_score"`
-	TriggeredRules []*RuleTrigger `json:"triggered_rules"`
+type EvaluateRequest struct {
+	TransactionId string    `protobuf:"bytes,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
+	UserId        string    `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Amount        float64   `protobuf:"fixed64,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	Currency      string    `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
+	DeviceId      string    `protobuf:"bytes,5,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	Features      *Features `protobuf:"bytes,10,opt,name=features,proto3" json:"features,omitempty"`
+	TenantId      string `protobuf:"bytes,11,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+}
+
+func (x *EvaluateRequest) GetTransactionId() string {
+	if x != nil {
+		return x.TransactionId
+	}
+	return ""
+}
+
+func (x *EvaluateRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *EvaluateRequest) GetAmount() float64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *EvaluateRequest) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *EvaluateRequest) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
+func (x *EvaluateRequest) GetFeatures() *Features {
+	if x != nil {
+		return x.Features
+	}
+	return nil
+}
+
+func (x *EvaluateRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
 }
 
 type RuleTrigger struct {
-	RuleId   string `json:"rule_id"`
-	RuleName string `json:"rule_name"`
-	Severity string `json:"severity"`
-	Reason   string `json:"reason"`
+	RuleId   string   `json:"rule_id"`
+	RuleName string   `json:"rule_name"`
+	Severity Severity `json:"severity"`
+	Reason   string   `json:"reason"`
 }
 
-type Decision string
-type Severity string
-type Action string
+type EvaluateResponse struct {
+	TransactionId  string         `json:"transaction_id"`
+	Decision       Decision       `json:"decision"`
+	RiskScore      int32          `json:"risk_score"`
+	TriggeredRules []*RuleTrigger `json:"triggered_rules"`
+	EvaluatedAt    int64          `json:"evaluated_at"`
+}
 
-const (
-	DecisionAllow     Decision = "ALLOW"
-	DecisionChallenge Decision = "CHALLENGE"
-	DecisionBlock     Decision = "BLOCK"
-)
-
-const (
-	SeverityInfo     Severity = "INFO"
-	SeverityWarning  Severity = "WARNING"
-	SeverityCritical Severity = "CRITICAL"
-)
-
+// gRPC Service Definition
 type RulesEngineServer interface {
 	Evaluate(context.Context, *EvaluateRequest) (*EvaluateResponse, error)
-}
-
-type rulesEngineServer struct {
-	RulesEngineServer
 }
 
 func RegisterRulesEngineServer(s *grpc.Server, srv RulesEngineServer) {
@@ -95,8 +146,4 @@ func _RulesEngine_Evaluate_Handler(srv interface{}, ctx context.Context, dec fun
 		return srv.(RulesEngineServer).Evaluate(ctx, req.(*EvaluateRequest))
 	}
 	return interceptor(ctx, in, info, handler)
-}
-
-func ListenTCP(addr string) (net.Listener, error) {
-	return net.Listen("tcp", addr)
 }

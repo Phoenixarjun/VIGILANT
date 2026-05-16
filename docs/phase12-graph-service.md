@@ -85,22 +85,87 @@ The **Graph Service** is a high-performance Go microservice responsible for buil
 
 ---
 
+## REST API — Fraud Investigation Graph
+
+The graph service exposes a REST API endpoint consumed by the **Fraud Investigator Dashboard** for visualizing fraud ring relationships.
+
+### GET /api/v1/graph/user/{id}
+
+Fetches the complete relationship subgraph for a given user from Neo4j.
+
+**Response:** `GraphResponse`
+```json
+{
+  "nodes": [
+    { "id": "user-456", "label": "user-456", "group": "User" },
+    { "id": "txn-abc-123", "label": "txn-abc-123", "group": "Transaction" },
+    { "id": "device-XYZ", "label": "device-XYZ", "group": "Device" },
+    { "id": "192.168.1.1", "label": "192.168.1.1", "group": "IP" }
+  ],
+  "links": [
+    { "source": "user-456", "target": "txn-abc-123", "label": "INITIATED" },
+    { "source": "txn-abc-123", "target": "192.168.1.1", "label": "ORIGINATED_FROM" },
+    { "source": "txn-abc-123", "target": "device-XYZ", "label": "PERFORMED_ON" }
+  ]
+}
+```
+
+### Graph Query (Depth-2)
+
+The Cypher query traverses two relationship levels:
+
+```cypher
+MATCH (u:User {id: $userId})
+OPTIONAL MATCH (u)-[r1]-(n1)
+OPTIONAL MATCH (n1)-[r2]-(n2)
+RETURN u, r1, n1, r2, n2
+```
+
+This reveals:
+- **Level 1:** Direct relationships (user → transactions, user → devices)
+- **Level 2:** Shared entities (transactions sharing the same IP/device, indicating fraud rings)
+
+### Fraud Investigator Integration
+
+The frontend `investigator` module calls this endpoint from the **Transaction Detail** page (`/investigator/queue/[id]`):
+
+```typescript
+// frontend/src/features/investigator/api/graph.service.ts
+export const fetchUserGraph = async (userId: string): Promise<GraphData> => {
+  const response = await axios.get(`http://localhost:8085/api/v1/graph/user/${userId}`);
+  return response.data;
+};
+```
+
+The returned graph data is rendered using a D3.js force-directed graph component (`FraudRingGraph.tsx`), allowing investigators to visually explore relationships and identify fraud rings.
+
+### CORS Configuration
+
+CORS is configured to allow requests from the Next.js frontend:
+
+```go
+w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+```
+
+---
+
 ## Directory Structure
 
 ```
 graph-service/
 ├── cmd/
-│   └── main.go                 # Service entry point & DI
+│   └── main.go                 # Service entry point, DI, HTTP server, Kafka consumer
 ├── internal/
 │   ├── config/
 │   │   └── config.go           # Environment-based configuration
 │   ├── consumer/
-│   │   └── consumer.go         # Kafka listener & message parsing
+│   │   └── consumer.go         # Kafka listener, message parsing, graceful shutdown
 │   ├── domain/
-│   │   └── model.go            # Domain models & CDC parsing logic
+│   │   └── model.go            # Domain models, CDC parsing, Graph response types
 │   └── graph/
-│       ├── client.go           # Neo4j driver initialization
-│       └── repository.go       # Cypher query execution
+│       ├── client.go           # Neo4j driver initialization & connection pool
+│       └── repository.go       # Cypher query execution, event handling, user graph fetch
 ├── .env                        # Local environment variables
 ├── Dockerfile                  # Multi-stage build (Alpine)
 ├── go.mod                      # Go module definition
@@ -161,11 +226,51 @@ MERGE (t)-[:PERFORMED_ON]->(d)
 
 ## Data Flow
 
+### Ingestion Flow (Kafka → Neo4j)
+
 1. **Kafka Message**: A JSON message representing a database change is received.
 2. **Enveloping**: The service checks the `after` field and ensures `aggregate_type` is `RiskDecision`.
 3. **Extraction**: The `payload` JSON string is unmarshaled into a `RiskDecisionEvent`.
 4. **Graph Upsert**: The `HandleEvent` function calls Neo4j with the event data.
 5. **Relationship Creation**: Neo4j ensures the User, Transaction, Device, and IP nodes exist and links them.
+
+### Query Flow (REST API → Neo4j)
+
+1. Investigator opens transaction detail in the frontend
+2. Frontend calls `GET /api/v1/graph/user/{id}` 
+3. Graph service executes depth-2 Cypher query
+4. Neo4j returns nodes and relationships
+5. Service transforms into `GraphResponse` (nodes + links)
+6. Frontend renders force-directed graph with D3.js
+
+---
+
+## Graph Response Models
+
+The service defines three data structures for the REST API response:
+
+```go
+type GraphNode struct {
+    ID    string `json:"id"`
+    Label string `json:"label"`
+    Group string `json:"group"`
+}
+
+type GraphLink struct {
+    Source string `json:"source"`
+    Target string `json:"target"`
+    Label  string `json:"label"`
+}
+
+type GraphResponse struct {
+    Nodes []GraphNode `json:"nodes"`
+    Links []GraphLink `json:"links"`
+}
+```
+
+- `GraphNode` — Represents a Neo4j node (User, Transaction, Device, IP)
+- `GraphLink` — Represents a Neo4j relationship (INITIATED, PERFORMED_ON, ORIGINATED_FROM)
+- `GraphResponse` — Top-level response container consumed by the frontend D3.js graph
 
 ---
 
@@ -196,6 +301,18 @@ MERGE (t)-[:PERFORMED_ON]->(d)
 | `TOPIC_NAME` | `vigilant.public.outbox_events` | Source Kafka topic |
 | `BATCH_SIZE` | `100` | Max messages per batch (future use) |
 | `POLLING_MS` | `250` | Wait time for new messages |
+| `SERVER_PORT` | `8085` | REST API server port |
+
+---
+
+## Graceful Shutdown
+
+The service implements clean shutdown handling for both the Kafka consumer and HTTP server:
+
+1. **OS Signals:** Listens for `SIGINT` and `SIGTERM`
+2. **Consumer Stop:** Flushes and closes the Kafka reader with a 10-second timeout
+3. **HTTP Server Shutdown:** Drains active connections with the same timeout
+4. **Neo4j Client:** Closes the driver connection pool
 
 ---
 
@@ -212,3 +329,8 @@ FROM alpine:latest
 COPY --from=builder /app/graph-service .
 ENTRYPOINT ["./graph-service"]
 ```
+
+The service runs two concurrent processes:
+- **Kafka Consumer** (background goroutine) — ingests CDC events into Neo4j
+- **HTTP Server** (main goroutine) — serves the fraud ring graph API to investigators
+
