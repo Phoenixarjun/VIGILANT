@@ -39,6 +39,7 @@ export function ProvisionUserDialog({ open, onOpenChange, onSuccess }: Provision
         lastName: data.lastName,
         emailPrefix: data.emailPrefix,
         role: data.role,
+        tenant_scope: data.tenant_scope,
       });
       reset();
       onSuccess();
@@ -152,11 +153,22 @@ export function ProvisionUserDialog({ open, onOpenChange, onSuccess }: Provision
                   </option>
                 ))}
               </select>
-              {errors.role && (
-                <p className="text-sm font-medium text-[var(--color-status-error)]">
-                  {errors.role.message}
-                </p>
-              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="tenant_scope" className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+                Initial Tenant Scope
+              </Label>
+              <select
+                id="tenant_scope"
+                {...register("tenant_scope")}
+                className="flex h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-main)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
+              >
+                <option value="global">Global</option>
+                <option value="cc">Credit Card (cc)</option>
+                <option value="ieee">IEEE CIS (ieee)</option>
+                <option value="vigilant_ecommerce">E-commerce</option>
+              </select>
             </div>
 
             <div className="flex gap-3 pt-4">

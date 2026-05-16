@@ -83,6 +83,7 @@ public class UserController {
                 user.getPhoneNumber(),
                 user.getAvatarUrl(),
                 user.getRole(),
+                user.getTenantScope(),
                 user.getAccountStatus(),
                 user.getRequiresPasswordChange(),
                 user.getLastLoginAt(),

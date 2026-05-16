@@ -1,118 +1,71 @@
-"use client";
+import { fetchGlobalStats } from "@/features/admin/actions/dashboard.actions";
+import { PlatformKpiGrid } from "@/features/admin/components/PlatformKpiGrid";
+import { PersonnelDistribution } from "@/features/admin/components/PersonnelDistribution";
+import { QuickLaunchPanel } from "@/features/admin/components/QuickLaunchPanel";
+import { LayoutDashboard } from "lucide-react";
 
-import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { Users, Activity, ShieldCheck, Terminal, ArrowRight } from "lucide-react";
-import Link from "next/link";
-
-export default function AdminDashboardPage() {
-  const router = useRouter();
-  const { user, isAuthenticated } = useAuthStore();
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
-      return;
-    }
-    if (user?.role !== "ADMIN") {
-      router.push("/");
-    }
-  }, [isAuthenticated, user, router]);
-
-  if (!isAuthenticated || user?.role !== "ADMIN") {
-    return null;
-  }
+export default async function AdminDashboardPage() {
+  const stats = await fetchGlobalStats();
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-4xl font-bold tracking-tight text-[var(--text-primary)] bg-gradient-to-r from-[var(--text-primary)] to-[var(--text-secondary)] bg-clip-text text-transparent">
-          Admin Control Center
-        </h1>
-        <p className="text-[var(--text-secondary)] text-lg font-medium">
-          Centralized system oversight and risk operations management.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* User Management Card */}
-        <Link 
-          href="/admin/users" 
-          className="group relative p-8 bg-[var(--bg-surface)] border border-[var(--border)] rounded-[2rem] hover:border-[var(--color-brand-accent)] transition-all duration-500 shadow-sm hover:shadow-2xl hover:shadow-[var(--color-brand-accent)]/10 overflow-hidden"
-        >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-3xl -mr-16 -mt-16 group-hover:bg-blue-500/10 transition-colors" />
-          
-          <div className="flex items-start justify-between relative z-10">
-            <div className="p-4 bg-blue-500/10 rounded-2xl border border-blue-500/20 group-hover:scale-110 transition-transform duration-500">
-              <Users className="w-8 h-8 text-blue-500" />
-            </div>
-            <ArrowRight className="w-5 h-5 text-[var(--text-tertiary)] opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500" />
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="space-y-1">
+          <div className="flex items-center gap-3 text-violet-500 mb-2">
+            <LayoutDashboard className="w-5 h-5" />
+            <span className="text-xs font-black uppercase tracking-[0.3em]">Command Center</span>
           </div>
-          
-          <div className="mt-8 relative z-10">
-            <h3 className="text-xl font-bold text-[var(--text-primary)] group-hover:text-[var(--color-brand-accent)] transition-colors">User Management</h3>
-            <p className="text-[var(--text-secondary)] mt-3 leading-relaxed">
-              Provision new employees, manage roles, and monitor account security statuses across the organization.
-            </p>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--text-primary)]">
+            Admin Overview
+          </h1>
+          <p className="text-[var(--text-secondary)] text-lg">
+            High-fidelity monitoring and organizational management portal.
+          </p>
+        </div>
+        
+        <div className="flex items-center gap-4 px-4 py-2 bg-zinc-900/50 border border-zinc-800 rounded-2xl">
+          <div className="flex flex-col items-end">
+            <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Platform Sync</span>
+            <span className="text-xs font-medium text-emerald-500">Live Telemetry</span>
           </div>
-          
-          <div className="mt-6 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-blue-500/80 group-hover:text-blue-500 transition-colors">
-            Manage Access Control
-          </div>
-        </Link>
-
-        {/* Chaos Simulator Card */}
-        <Link 
-          href="/admin/simulator" 
-          className="group relative p-8 bg-[var(--bg-surface)] border border-[var(--border)] rounded-[2rem] hover:border-[var(--color-brand-accent)] transition-all duration-500 shadow-sm hover:shadow-2xl hover:shadow-[var(--color-brand-accent)]/10 overflow-hidden"
-        >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 blur-3xl -mr-16 -mt-16 group-hover:bg-purple-500/10 transition-colors" />
-          
-          <div className="flex items-start justify-between relative z-10">
-            <div className="p-4 bg-purple-500/10 rounded-2xl border border-purple-500/20 group-hover:scale-110 transition-transform duration-500">
-              <Terminal className="w-8 h-8 text-purple-500" />
-            </div>
-            <ArrowRight className="w-5 h-5 text-[var(--text-tertiary)] opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500" />
-          </div>
-          
-          <div className="mt-8 relative z-10">
-            <h3 className="text-xl font-bold text-[var(--text-primary)] group-hover:text-[var(--color-brand-accent)] transition-colors">Chaos Simulator</h3>
-            <p className="text-[var(--text-secondary)] mt-3 leading-relaxed">
-              Inject synthetic transaction traffic to stress test risk orchestration logic and ML inference pipelines.
-            </p>
-          </div>
-          
-          <div className="mt-6 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-purple-500/80 group-hover:text-purple-500 transition-colors">
-            Run Stress Tests
-          </div>
-        </Link>
-
-        {/* System Health (Disabled) */}
-        <div className="group relative p-8 bg-[var(--bg-surface)] border border-[var(--border)] rounded-[2rem] opacity-40 cursor-not-allowed overflow-hidden grayscale">
-          <div className="flex items-start justify-between relative z-10">
-            <div className="p-4 bg-emerald-500/10 rounded-2xl border border-emerald-500/20">
-              <ShieldCheck className="w-8 h-8 text-emerald-500" />
-            </div>
-            <div className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-[0.2em] border border-zinc-700 text-zinc-500">Coming Soon</div>
-          </div>
-          
-          <div className="mt-8 relative z-10">
-            <h3 className="text-xl font-bold text-[var(--text-primary)]">System Health</h3>
-            <p className="text-[var(--text-secondary)] mt-3 leading-relaxed">
-              Monitor microservice health, gRPC connection states, and circuit breaker status in real-time.
-            </p>
+          <div className="w-1 h-8 bg-zinc-800" />
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           </div>
         </div>
       </div>
 
-      {/* Quick Stats Placeholder */}
-      <div className="p-8 bg-zinc-950/50 border border-zinc-900 rounded-[2rem] border-dashed">
-        <div className="flex items-center gap-4 text-[var(--text-tertiary)]">
-          <Activity className="w-5 h-5 animate-pulse" />
-          <span className="text-sm font-medium uppercase tracking-widest">Real-time system telemetry is being integrated...</span>
+      {/* KPI Grid */}
+      <PlatformKpiGrid 
+        totalUsers={stats.totalUsers}
+        activeTenants={stats.activeTenants}
+        status={stats.systemStatus}
+      />
+
+      {/* Middle Section: Distribution and Quick Launch */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <PersonnelDistribution 
+          investigators={stats.investigatorCount}
+          mles={stats.mleCount}
+          ops={stats.opsCount}
+          total={stats.totalUsers}
+        />
+        
+        <QuickLaunchPanel 
+          isChaosRunning={stats.isChaosSimulationRunning}
+        />
+      </div>
+
+      {/* Footer Info */}
+      <div className="flex items-center justify-between px-8 py-4 bg-zinc-950/40 border border-zinc-900 rounded-2xl border-dashed">
+        <div className="flex items-center gap-3">
+          <span className="w-1.5 h-1.5 rounded-full bg-zinc-700" />
+          <span className="text-xs text-zinc-600 font-medium">All platform transactions are being recorded in the audit trail.</span>
         </div>
+        <span className="text-[10px] text-zinc-700 font-bold uppercase tracking-widest">Secured by VIGILANT Guard</span>
       </div>
     </div>
   );
 }
+

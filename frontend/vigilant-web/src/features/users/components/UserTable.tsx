@@ -28,6 +28,9 @@ export function UserTable({ users, loading, onEditClick }: UserTableProps) {
               Role
             </th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+              Tenant Scope
+            </th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
               Status
             </th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
@@ -41,13 +44,13 @@ export function UserTable({ users, loading, onEditClick }: UserTableProps) {
         <tbody className="divide-y divide-[var(--border)]">
           {loading ? (
             <tr>
-              <td colSpan={7} className="px-4 py-8 text-center text-[var(--text-secondary)]">
+              <td colSpan={8} className="px-4 py-8 text-center text-[var(--text-secondary)]">
                 Loading...
               </td>
             </tr>
           ) : users.length === 0 ? (
             <tr>
-              <td colSpan={7} className="px-4 py-8 text-center text-[var(--text-secondary)]">
+              <td colSpan={8} className="px-4 py-8 text-center text-[var(--text-secondary)]">
                 No users found
               </td>
             </tr>
@@ -74,14 +77,14 @@ export function UserTable({ users, loading, onEditClick }: UserTableProps) {
                 </td>
                 <td className="px-4 py-3 text-sm">
                   <span
-                    className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                    className={`inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
                       u.role === "ADMIN"
-                        ? "bg-purple-500/10 text-purple-400"
+                        ? "bg-purple-500/10 text-purple-400 ring-1 ring-purple-500/20"
                         : u.role === "MLE"
-                        ? "bg-blue-500/10 text-blue-400"
+                        ? "bg-blue-500/10 text-blue-400 ring-1 ring-blue-500/20"
                         : u.role === "INVESTIGATOR"
-                        ? "bg-green-500/10 text-green-400"
-                        : "bg-orange-500/10 text-orange-400"
+                        ? "bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20"
+                        : "bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/20"
                     }`}
                   >
                     {u.role}
@@ -89,10 +92,21 @@ export function UserTable({ users, loading, onEditClick }: UserTableProps) {
                 </td>
                 <td className="px-4 py-3 text-sm">
                   <span
-                    className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                    className={`inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                      (u.tenant_scope || "global") === "global"
+                        ? "bg-slate-500/10 text-slate-400 ring-1 ring-slate-500/20"
+                        : "bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/20"
+                    }`}
+                  >
+                    {u.tenant_scope || "global"}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-sm">
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       u.accountStatus === "ACTIVE"
                         ? "bg-green-500/10 text-green-400"
-                        : "bg-red-500/10 text-red-400"
+                        : "bg-rose-500/10 text-rose-400"
                     }`}
                   >
                     {u.accountStatus}

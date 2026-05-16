@@ -1,5 +1,6 @@
 package com.vigilant.user_auth_service.controller.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.vigilant.user_auth_service.domain.model.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -20,4 +21,7 @@ public record CreateUserRequest(
         String emailPrefix,
 
         @NotNull(message = "Role is required")
-        Role role) {}
+        Role role,
+        
+        @JsonProperty("tenant_scope")
+        String tenantScope) {}

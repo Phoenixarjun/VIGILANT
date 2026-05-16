@@ -1,4 +1,4 @@
-import axios from "axios";
+import { api } from "@/lib/api";
 
 export interface GraphNode {
   id: string;
@@ -18,12 +18,11 @@ export interface GraphData {
 }
 
 /**
- * Fetches the fraud ring graph for a specific user directly from the Go Graph Service.
- * Bypasses the Java API Gateway to resolve 500 errors during local development.
+ * Fetches the fraud ring graph for a specific user via the API Gateway.
  */
 export const fetchUserGraph = async (userId: string): Promise<GraphData> => {
   try {
-    const response = await axios.get<GraphData>(`http://localhost:8085/api/v1/graph/user/${userId}`);
+    const response = await api.get<GraphData>(`/api/v1/graph/user/${userId}`);
     return response.data;
   } catch (error) {
     console.error("Graph Service Error:", error);
