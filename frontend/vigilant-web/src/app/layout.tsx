@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: "VIGILANT - Risk Operations Console",
   description: "Real-time fraud detection risk operations console",
   icons: {
-    icon: "/favicon.ico",
+    icon: "/VigilantIcon.png",
   },
 };
 

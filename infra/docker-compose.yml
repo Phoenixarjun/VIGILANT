@@ -575,6 +575,26 @@ services:
       timeout: 10s
       retries: 3
 
+  # Alert Service (Java Spring Boot)
+  alert-service:
+    build:
+      context: ../backend/alert-service
+      dockerfile: Dockerfile
+    container_name: vigilant-alert-service
+    ports:
+      - "8084:8083"
+    environment:
+      - SERVER_PORT=8083
+      - DB_URL=jdbc:postgresql://postgres-orchestrator:5432/saga_db
+      - DB_USERNAME=saga_admin
+      - DB_PASSWORD=saga_password
+      - KAFKA_BROKERS=redpanda:29092
+    depends_on:
+      postgres-orchestrator:
+        condition: service_healthy
+      redpanda:
+        condition: service_started
+
 volumes:
   pg_auth_data:
   pg_orchestrator_data:

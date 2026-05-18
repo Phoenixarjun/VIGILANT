@@ -33,11 +33,12 @@ class FeatureService:
                 is_new_profile=False
             )
             
-        # 3. Data exists! Map it to our schema and return
         try:
             # We unpack the raw dictionary into our Pydantic model
+            raw_copy = dict(raw_data)
+            raw_copy.pop("is_new_profile", None)
             return FeatureRecord(
-                **raw_data, 
+                **raw_copy, 
                 is_new_profile=False
             )
         except Exception as e:

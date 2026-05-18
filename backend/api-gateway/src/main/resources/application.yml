@@ -219,6 +219,7 @@ spring:
                   - X-API-Key
                   - X-Request-Id
                   - X-Correlation-Id
+                  - X-Investigator-Id
                   - Cache-Control
                   - Pragma
                 exposedHeaders:

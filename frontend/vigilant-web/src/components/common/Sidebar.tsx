@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Home, Users, ChevronLeft, ChevronRight, PlaySquare, ShieldAlert, LayoutDashboard, Activity, Brain, GitBranch, Database } from "lucide-react";
+import { Home, Users, ChevronLeft, ChevronRight, PlaySquare, ShieldAlert, LayoutDashboard, Activity, Brain, GitBranch, Database, Bell } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -34,6 +34,7 @@ const Sidebar = ({ role: propsRole }: SidebarProps) => {
 
   const investigatorLinks = [
     { href: "/investigator/queue", label: "Review Queue", icon: ShieldAlert },
+    { href: "/investigator/alerts", label: "Alerts Inbox", icon: Bell },
   ];
 
   const adminLinks = [

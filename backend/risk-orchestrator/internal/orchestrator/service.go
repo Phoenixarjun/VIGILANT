@@ -274,6 +274,8 @@ func (o *Orchestrator) ExecuteSaga(ctx context.Context, tenantID string, rawPayl
 		decision := "REVIEW"
 		if errors.Is(err, domain.ErrCircuitOpen) {
 			slog.Error("rules engine circuit open, returning REVIEW", "transaction_id", txID)
+		} else {
+			slog.Error("rules engine evaluation failed, returning REVIEW", "error", err, "transaction_id", txID)
 		}
 		resp := &models.RiskResponse{
 			TransactionID:  txID,
