@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	rand "math/rand/v2"
 	"net/http"
 	"sort"
 	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 )
 
 const (
@@ -23,6 +23,7 @@ const (
 type SimulateRequest struct {
 	Mode         string `json:"mode"`
 	Volume       int    `json:"volume"`
+	Profile      string `json:"profile"`
 	TargetUserID string `json:"target_user_id,omitempty"`
 }
 
@@ -45,6 +46,7 @@ type SimWorker struct {
 	jobs    <-chan int
 	results chan<- TransactionResult
 	mode    string
+	profile string
 	userID  string
 	client  *http.Client
 }
@@ -67,6 +69,10 @@ func handleSimulate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.Profile == "" {
+		req.Profile = "ieee" // Default fallback
+	}
+
 	if req.Mode == "targeted" && req.TargetUserID == "" {
 		http.Error(w, "target_user_id is required for targeted mode", http.StatusBadRequest)
 		return
@@ -77,13 +83,13 @@ func handleSimulate(w http.ResponseWriter, r *http.Request) {
 		userID = ""
 	}
 
-	response := runSimulation(req.Volume, req.Mode, userID)
+	response := runSimulation(req.Volume, req.Mode, req.Profile, userID)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
 }
 
-func runSimulation(volume int, mode string, targetUserID string) *SimulateResponse {
+func runSimulation(volume int, mode string, profile string, targetUserID string) *SimulateResponse {
 	workerCount := maxWorkers
 	if volume < workerCount {
 		workerCount = volume
@@ -103,6 +109,7 @@ func runSimulation(volume int, mode string, targetUserID string) *SimulateRespon
 				jobs:    jobs,
 				results: results,
 				mode:    mode,
+				profile: profile,
 				userID:  targetUserID,
 				client: &http.Client{
 					Timeout: 30 * time.Second,
@@ -159,19 +166,15 @@ func (w *SimWorker) processJobs() {
 func (w *SimWorker) sendTransaction(jobIdx int) TransactionResult {
 	start := time.Now()
 
-	userID := w.userID
-	if w.mode == "random" {
-		userID = fmt.Sprintf("sim-%s", uuid.New().String()[:8])
+	// Handle Mixed Traffic: dynamically pick a profile for this transaction
+	activeProfile := w.profile
+	if w.profile == "mixed" {
+		profiles := []string{"ieee", "cc", "vigilant_ecommerce"}
+		activeProfile = profiles[rand.IntN(len(profiles))]
 	}
 
-	payload := map[string]interface{}{
-		"transaction_id": fmt.Sprintf("txn-%s", uuid.New().String()),
-		"user_id":        userID,
-		"amount":         100.00 + float64(jobIdx%1000),
-		"currency":       "USD",
-		"device_id":      fmt.Sprintf("device-%d", jobIdx%10),
-		"timestamp_ms":   time.Now().UnixMilli(),
-	}
+	// Use the central generator to build the flat JSON payload
+	payload := GeneratePayload(activeProfile, w.mode, w.userID, jobIdx)
 
 	body, _ := json.Marshal(payload)
 	req, err := http.NewRequest("POST", transactionsURL, bytes.NewBuffer(body))
@@ -181,7 +184,12 @@ func (w *SimWorker) sendTransaction(jobIdx int) TransactionResult {
 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer simulation-service")
-	req.Header.Set("X-User-Id", userID)
+	req.Header.Set("X-Tenant-Id", activeProfile) // Use the resolved profile (important for mixed mode)
+	
+	if uid, ok := payload["user_id"].(string); ok {
+		req.Header.Set("X-User-Id", uid)
+	}
+
 
 	resp, err := w.client.Do(req)
 	latency := time.Since(start)

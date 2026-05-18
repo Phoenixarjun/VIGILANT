@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Home, Bell, Users, ChevronLeft, ChevronRight, PlaySquare } from "lucide-react";
+import { Home, Users, ChevronLeft, ChevronRight, PlaySquare, ShieldAlert, LayoutDashboard, Activity, Brain, GitBranch, Database, Bell } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-const Sidebar = () => {
+interface SidebarProps {
+  role?: string;
+}
+
+const Sidebar = ({ role: propsRole }: SidebarProps) => {
   const pathname = usePathname();
   const { user } = useAuthStore();
-  const role = user?.role;
+  const role = propsRole || user?.role;
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Determine elegant role text
@@ -21,9 +25,16 @@ const Sidebar = () => {
   if (role === "MLE") roleDisplayName = "ML Engineer";
   if (role === "OPS") roleDisplayName = "Operations";
 
+  // Dynamic Dashboard Link based on role
+  const dashboardHref = role === "ADMIN" ? "/admin" : (role === "INVESTIGATOR" ? "/investigator" : (role === "MLE" ? "/mle" : (role === "OPS" ? "/platform" : "/")));
+
   const defaultLinks = [
-    { href: "/", label: "Dashboard", icon: Home },
-    { href: "/alerts", label: "Alerts", icon: Bell },
+    { href: dashboardHref, label: "Dashboard", icon: role === "ADMIN" ? LayoutDashboard : Home },
+  ];
+
+  const investigatorLinks = [
+    { href: "/investigator/queue", label: "Review Queue", icon: ShieldAlert },
+    { href: "/investigator/alerts", label: "Alerts Inbox", icon: Bell },
   ];
 
   const adminLinks = [
@@ -31,7 +42,30 @@ const Sidebar = () => {
     { href: "/admin/simulator", label: "Chaos Simulator", icon: PlaySquare },
   ];
 
-  const allLinks = role === "ADMIN" ? [...defaultLinks, ...adminLinks] : defaultLinks;
+  const mleLinks = [
+    { href: "/mle", label: "Command Center", icon: Activity },
+    { href: "/mle/models", label: "Model Routing", icon: GitBranch },
+    { href: "/mle/drift", label: "Drift Monitor", icon: Brain },
+    { href: "/mle/pipeline", label: "Ingestion Pipeline", icon: Database },
+  ];
+  
+  const opsLinks = [
+    { href: "/platform/telemetry", label: "System Health", icon: Activity },
+    { href: "/platform/rules", label: "Rules Engine", icon: Database },
+    { href: "/platform/dlq", label: "DLQ Manager", icon: ShieldAlert },
+  ];
+
+  // Compose links based on role
+  let allLinks = [...defaultLinks];
+  if (role === "ADMIN") {
+    allLinks = [...allLinks, ...adminLinks];
+  } else if (role === "INVESTIGATOR") {
+    allLinks = [...allLinks, ...investigatorLinks];
+  } else if (role === "MLE") {
+    allLinks = [...allLinks, ...mleLinks];
+  } else if (role === "OPS") {
+    allLinks = [...allLinks, ...opsLinks];
+  }
 
   return (
     <aside
@@ -51,7 +85,7 @@ const Sidebar = () => {
           const isActive = pathname === link.href || pathname.startsWith(link.href + "/");
           return (
             <Link
-              key={link.href}
+              key={`${link.href}-${link.label}`}
               href={link.href}
               className={`flex items-center rounded-lg py-3 font-medium transition-all ${
                 isCollapsed ? "justify-center px-0" : "px-4 gap-3"

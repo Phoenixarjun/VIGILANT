@@ -157,6 +157,8 @@ func ParseMessage(msg kafka.Message) (*domain.RiskDecisionEvent, error) {
 	return &domain.RiskDecisionEvent{
 		TransactionID: aggregateID,
 		UserID:        userID,
+		DeviceID:      payload.DeviceID,
+		IPAddress:     payload.IPAddress,
 		Decision:      payload.Decision,
 		RiskScore:     payload.RiskScore,
 		Timestamp:     payload.Timestamp,

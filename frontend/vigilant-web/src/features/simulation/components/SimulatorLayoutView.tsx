@@ -5,7 +5,8 @@ import type { SimulationRequest, SimulationResponse } from "../types";
 import { simulationService } from "../api/simulation.service";
 import { SimulationForm } from "./SimulationForm";
 import { MetricsDashboard } from "./MetricsDashboard";
-import { Zap, XCircle } from "lucide-react";
+import { Zap, XCircle, FlaskConical } from "lucide-react";
+import { ManualTransactionTester } from "@/features/transaction/components/ManualTransactionTester";
 
 export function SimulatorLayoutView() {
   const [isLoading, setIsLoading] = useState(false);
@@ -82,17 +83,16 @@ export function SimulatorLayoutView() {
             </div>
           )}
 
-          {!results && !isLoading && (
-            <div className="w-full h-full min-h-[400px] flex flex-col items-center justify-center p-8 lg:p-12 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--bg-card)]/30 box-border overflow-hidden">
-              <div className="p-4 rounded-full bg-[var(--bg-hover)] text-[var(--text-disabled)] mb-4">
-                <Zap className="h-8 w-8" />
-              </div>
-              <h3 className="text-lg font-bold text-[var(--text-secondary)] mb-2 text-center">Ready for Deployment</h3>
-              <p className="text-sm text-[var(--text-tertiary)] text-center max-w-xs">
-                Configure your simulation parameters on the left and click launch to begin traffic generation.
-              </p>
+          <div className="space-y-6">
+            <div className="flex items-center gap-2">
+              <div className="h-5 w-1 bg-[var(--color-brand-accent)] rounded-full" />
+              <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+                <FlaskConical className="h-5 w-5 text-[var(--color-brand-accent)]" />
+                Manual Transaction Researcher
+              </h2>
             </div>
-          )}
+            <ManualTransactionTester />
+          </div>
         </div>
       </div>
     </div>

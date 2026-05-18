@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 public class RiskDecisionEvent {
 
     private String transactionId;
+    private String userId;
     private String decision;
     private int riskScore;
     private String fullPayload;

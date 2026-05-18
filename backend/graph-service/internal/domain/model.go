@@ -11,12 +11,31 @@ const (
 )
 
 type RiskDecisionEvent struct {
-	TransactionID string `json:"transaction_id"`
-	UserID        string `json:"user_id"`
-	Decision      string `json:"decision"`
-	RiskScore     int    `json:"risk_score"`
-	Timestamp     int64  `json:"timestamp"`
+	TransactionID string    `json:"transaction_id"`
+	UserID        string    `json:"user_id"`
+	DeviceID      string    `json:"device_id"`
+	IPAddress     string    `json:"ip_address"`
+	Decision      string    `json:"decision"`
+	RiskScore     int       `json:"risk_score"`
+	Timestamp     int64     `json:"timestamp"`
 	ProcessedAt   time.Time
+}
+
+type GraphNode struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Group string `json:"group"`
+}
+
+type GraphLink struct {
+	Source string `json:"source"`
+	Target string `json:"target"`
+	Label  string `json:"label"`
+}
+
+type GraphResponse struct {
+	Nodes []GraphNode `json:"nodes"`
+	Links []GraphLink `json:"links"`
 }
 
 type DebeziumEnvelope struct {
@@ -62,6 +81,8 @@ func ParseRiskDecisionEvent(rawJSON []byte) (*RiskDecisionEvent, error) {
 	return &RiskDecisionEvent{
 		TransactionID: envelope.After.AggregateID,
 		UserID:        userID,
+		DeviceID:      payload.DeviceID,
+		IPAddress:     payload.IPAddress,
 		Decision:      payload.Decision,
 		RiskScore:     payload.RiskScore,
 		Timestamp:     payload.Timestamp,

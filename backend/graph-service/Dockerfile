@@ -1,6 +1,7 @@
-FROM golang:1.23-alpine AS builder
+# Stage 1: Builder
+FROM golang:1.24-alpine AS builder
 
-RUN apk add --no-cache gcc musl-dev
+RUN apk add --no-cache ca-certificates tzdata git gcc musl-dev
 
 WORKDIR /app
 
@@ -9,12 +10,17 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o graph-service -ldflags '-s -w' ./cmd/main.go
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o graph-service -ldflags '-s -w' ./cmd/main.go
 
-FROM scratch
+# Stage 2: Minimal runtime
+FROM alpine:3.20
 
-COPY --from=builder /app/graph-service /graph-service
+RUN apk --no-cache add ca-certificates tzdata
+
+WORKDIR /app
+
+COPY --from=builder /app/graph-service .
 
 EXPOSE 8085
 
-ENTRYPOINT ["/graph-service"]
+ENTRYPOINT ["./graph-service"]

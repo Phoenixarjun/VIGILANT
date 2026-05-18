@@ -2,6 +2,7 @@ package clients
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -88,6 +89,7 @@ type EvaluateRequest struct {
 	Amount        float64   `json:"amount"`
 	Currency      string    `json:"currency"`
 	DeviceId      string    `json:"device_id"`
+	IpAddress     string    `json:"ip_address"`
 	Features      *Features `json:"features"`
 }
 
@@ -106,11 +108,79 @@ type EvaluateResponse struct {
 	TriggeredRules []*RuleTrigger `json:"triggered_rules"`
 }
 
+func (r *EvaluateResponse) UnmarshalJSON(data []byte) error {
+	type Alias EvaluateResponse
+	aux := &struct {
+		Decision interface{} `json:"decision"`
+		*Alias
+	}{
+		Alias: (*Alias)(r),
+	}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+
+	switch v := aux.Decision.(type) {
+	case string:
+		r.Decision = v
+	case float64:
+		switch int(v) {
+		case 0:
+			r.Decision = "ALLOW"
+		case 1:
+			r.Decision = "CHALLENGE"
+		case 2:
+			r.Decision = "REVIEW"
+		case 3:
+			r.Decision = "BLOCK"
+		default:
+			r.Decision = "REVIEW"
+		}
+	default:
+		r.Decision = "REVIEW"
+	}
+	return nil
+}
+
 type RuleTrigger struct {
 	RuleId   string `json:"rule_id"`
 	RuleName string `json:"rule_name"`
 	Severity string `json:"severity"`
 	Reason   string `json:"reason"`
+}
+
+func (rt *RuleTrigger) UnmarshalJSON(data []byte) error {
+	type Alias RuleTrigger
+	aux := &struct {
+		Severity interface{} `json:"severity"`
+		*Alias
+	}{
+		Alias: (*Alias)(rt),
+	}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+
+	switch v := aux.Severity.(type) {
+	case string:
+		rt.Severity = v
+	case float64:
+		switch int(v) {
+		case 0:
+			rt.Severity = "LOW"
+		case 1:
+			rt.Severity = "MEDIUM"
+		case 2:
+			rt.Severity = "HIGH"
+		case 3:
+			rt.Severity = "CRITICAL"
+		default:
+			rt.Severity = "LOW"
+		}
+	default:
+		rt.Severity = "LOW"
+	}
+	return nil
 }
 
 type RulesClient struct {

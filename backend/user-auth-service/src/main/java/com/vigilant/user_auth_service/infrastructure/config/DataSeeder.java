@@ -25,20 +25,28 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        if (userRepository.count() == 0) {
-            User defaultAdmin = User.builder()
-                    .employeeId("VIG-0000")
-                    .firstName("System")
-                    .lastName("Admin")
-                    .email("admin@vigilant.com")
-                    .passwordHash(passwordEncoder.encode("Hello@123"))
-                    .role(Role.ADMIN)
-                    .accountStatus(AccountStatus.ACTIVE)
-                    .requiresPasswordChange(false)
-                    .build();
+        String adminEmail = "admin@vigilant.com";
+        userRepository.findByEmail(adminEmail).ifPresentOrElse(
+            admin -> {
+                logger.info("Admin user already exists. Updating password hash to ensure consistency.");
+                admin.setPasswordHash(passwordEncoder.encode("Hello@123"));
+                userRepository.save(admin);
+            },
+            () -> {
+                User defaultAdmin = User.builder()
+                        .employeeId("VIG-0000")
+                        .firstName("System")
+                        .lastName("Admin")
+                        .email(adminEmail)
+                        .passwordHash(passwordEncoder.encode("Hello@123"))
+                        .role(Role.ADMIN)
+                        .accountStatus(AccountStatus.ACTIVE)
+                        .requiresPasswordChange(false)
+                        .build();
 
-            userRepository.save(defaultAdmin);
-            logger.info("Default Admin seeded.");
-        }
+                userRepository.save(defaultAdmin);
+                logger.info("Default Admin seeded successfully.");
+            }
+        );
     }
 }

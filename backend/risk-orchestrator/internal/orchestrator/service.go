@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 	"sync"
 	"time"
 
@@ -17,23 +18,29 @@ type Orchestrator struct {
 	featureClient  *clients.FeatureClient
 	velocityClient *clients.VelocityClient
 	rulesClient    *clients.RulesClient
+	mlClient       *clients.MLClient
 	outboxRepo     *repository.OutboxRepository
 	RequestTimeout time.Duration
+	FanOutTimeout  time.Duration
 }
 
 func NewOrchestrator(
 	featureClient *clients.FeatureClient,
 	velocityClient *clients.VelocityClient,
 	rulesClient *clients.RulesClient,
+	mlClient *clients.MLClient,
 	outboxRepo *repository.OutboxRepository,
 	requestTimeout time.Duration,
+	fanOutTimeout time.Duration,
 ) *Orchestrator {
 	return &Orchestrator{
 		featureClient:  featureClient,
 		velocityClient: velocityClient,
 		rulesClient:    rulesClient,
+		mlClient:       mlClient,
 		outboxRepo:     outboxRepo,
 		RequestTimeout: requestTimeout,
+		FanOutTimeout:  fanOutTimeout,
 	}
 }
 
@@ -119,6 +126,7 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 		Amount:        req.Amount,
 		Currency:      req.Currency,
 		DeviceID:      req.DeviceID,
+		IPAddress:     req.IPAddress,
 		Features:      *featureData,
 		Velocity:      *velocityData,
 	}
@@ -144,8 +152,13 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 			TriggeredRules: []models.RuleTrigger{},
 			EvaluatedAt:    time.Now().UTC(),
 			Errors:         collectErrors(featureErr, velocityErr),
+			UserID:         req.UserID,
+			DeviceID:       req.DeviceID,
+			IPAddress:      req.IPAddress,
+			Amount:         req.Amount,
+			Currency:       req.Currency,
 		}
-		o.writeToOutbox(ctx, resp)
+		o.WriteToOutbox(ctx, resp)
 		return resp, nil
 	}
 
@@ -156,24 +169,178 @@ func (o *Orchestrator) Execute(ctx context.Context, req *models.RiskRequest) (*m
 		TriggeredRules: convertRuleTriggers(rulesResp.TriggeredRules),
 		EvaluatedAt:    time.Now().UTC(),
 		Errors:         collectErrors(featureErr, velocityErr),
+		UserID:         req.UserID,
+		DeviceID:       req.DeviceID,
+		IPAddress:      req.IPAddress,
+		Amount:         req.Amount,
+		Currency:       req.Currency,
 	}
-	o.writeToOutbox(ctx, resp)
+	o.WriteToOutbox(ctx, resp)
 	return resp, nil
 }
 
-func (o *Orchestrator) writeToOutbox(ctx context.Context, resp *models.RiskResponse) {
-	if o.outboxRepo != nil {
-		go func() {
-			bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			if err := o.outboxRepo.InsertOutboxEvent(bgCtx, "RiskDecision", resp.TransactionID, resp); err != nil {
-				slog.Error("failed to write outbox event - DATA LOSS WARNING",
-					"error", err,
-					"transaction_id", resp.TransactionID,
-				)
-			}
-		}()
+func (o *Orchestrator) ExecuteSaga(ctx context.Context, tenantID string, rawPayload map[string]interface{}) (*models.RiskResponse, error) {
+	fanOutTimeout := o.FanOutTimeout
+	if fanOutTimeout <= 0 {
+		fanOutTimeout = 2000 * time.Millisecond
 	}
+	fanOutCtx, fanOutCancel := context.WithTimeout(ctx, fanOutTimeout)
+	defer fanOutCancel()
+
+	txID, _ := rawPayload["transaction_id"].(string)
+	userID, _ := rawPayload["user_id"].(string)
+	amount := parseAmount(rawPayload["amount"])
+	currency, _ := rawPayload["currency"].(string)
+	deviceID, _ := rawPayload["device_id"].(string)
+	ipAddress, _ := rawPayload["ip_address"].(string)
+
+	featureChan := make(chan *models.FeatureRecord, 1)
+	velocityChan := make(chan *models.VelocityData, 1)
+
+	var featureErr, velocityErr error
+
+	eg := newErrGroup(fanOutCtx)
+
+	eg.Go(func() error {
+		features, err := o.featureClient.EnrichFeatures(fanOutCtx, userID, deviceID)
+		if err != nil {
+			featureErr = domain.NewOrchestratorError("FEATURE_TIMEOUT", "feature service failed, using safe defaults", err)
+			defaults := models.SafeDefaultsFeature()
+			featureChan <- &defaults
+			return nil
+		}
+		featureData := &models.FeatureRecord{
+			UserID:                   features.UserID,
+			TotalSpent30D:            features.TotalSpent30D,
+			TransactionCount24H:      features.TransactionCount24H,
+			AccountAgeDays:           features.AccountAgeDays,
+			HistoricalChargebackRate: features.HistoricalChargebackRate,
+			IsNewProfile:             features.IsNewProfile,
+		}
+		featureChan <- featureData
+		return nil
+	})
+
+	eg.Go(func() error {
+		velocityResp, err := o.velocityClient.CheckVelocity(fanOutCtx, userID, amount, txID, 900)
+		if err != nil {
+			velocityErr = domain.NewOrchestratorError("VELOCITY_TIMEOUT", "velocity service failed, using safe defaults", err)
+			defaults := models.SafeDefaultsVelocity()
+			velocityChan <- &defaults
+			return nil
+		}
+		velocityData := &models.VelocityData{
+			Allowed:          velocityResp.Allowed,
+			TransactionCount: int(velocityResp.TransactionCount),
+			TotalSpend:       velocityResp.TotalSpend,
+			RemainingQuota:   int(velocityResp.RemainingQuota),
+		}
+		velocityChan <- velocityData
+		return nil
+	})
+
+	if err := eg.Wait(); err != nil {
+		slog.Error("fan-out wait failed", "error", err)
+	}
+
+	featureData := <-featureChan
+	velocityData := <-velocityChan
+
+	mlScore := o.mlClient.ScoreWithFallback(ctx, tenantID, rawPayload)
+	slog.Info("ML inference completed", "score", mlScore, "transaction_id", txID)
+
+	enriched := &models.EnrichedPayload{
+		TransactionID: txID,
+		UserID:        userID,
+		Amount:        amount,
+		Currency:      currency,
+		DeviceID:      deviceID,
+		IPAddress:     ipAddress,
+		Features:      *featureData,
+		Velocity:      *velocityData,
+	}
+
+	req := &models.RiskRequest{
+		TransactionID: txID,
+		UserID:        userID,
+		Amount:        amount,
+		Currency:      currency,
+		DeviceID:      deviceID,
+		IPAddress:     ipAddress,
+	}
+
+	rulesResp, err := o.evaluateRules(ctx, req, enriched)
+	if err != nil {
+		decision := "REVIEW"
+		if errors.Is(err, domain.ErrCircuitOpen) {
+			slog.Error("rules engine circuit open, returning REVIEW", "transaction_id", txID)
+		} else {
+			slog.Error("rules engine evaluation failed, returning REVIEW", "error", err, "transaction_id", txID)
+		}
+		resp := &models.RiskResponse{
+			TransactionID:  txID,
+			Decision:       decision,
+			RiskScore:      mlScore,
+			TriggeredRules: []models.RuleTrigger{},
+			EvaluatedAt:    time.Now().UTC(),
+			Errors:         collectErrors(featureErr, velocityErr),
+			UserID:         userID,
+			DeviceID:       deviceID,
+			IPAddress:      ipAddress,
+			Amount:         amount,
+			Currency:       currency,
+		}
+		return resp, nil
+	}
+
+	// Standard weighted calculation
+	finalScore := int(0.6*float64(mlScore) + 0.4*float64(rulesResp.RiskScore))
+
+	var decision string
+	// ML Absolute Override: If ML score is high confidence, override average and BLOCK
+	if mlScore >= 90 {
+		finalScore = mlScore
+		decision = "BLOCK"
+		slog.Info("ML Absolute Override triggered", "ml_score", mlScore, "transaction_id", txID)
+	} else {
+		// Standard thresholds on weighted score
+		switch {
+		case finalScore > 70:
+			decision = "BLOCK"
+		case finalScore >= 30:
+			decision = "REVIEW"
+		default:
+			decision = "ALLOW"
+		}
+	}
+
+	resp := &models.RiskResponse{
+		TransactionID:  rulesResp.TransactionId,
+		Decision:       decision,
+		RiskScore:      finalScore,
+		TriggeredRules: convertRuleTriggers(rulesResp.TriggeredRules),
+		EvaluatedAt:    time.Now().UTC(),
+		Errors:         collectErrors(featureErr, velocityErr),
+		UserID:         userID,
+		DeviceID:       deviceID,
+		IPAddress:      ipAddress,
+		Amount:         amount,
+		Currency:       currency,
+	}
+	return resp, nil
+}
+
+func (o *Orchestrator) WriteToOutbox(ctx context.Context, resp *models.RiskResponse) error {
+	if o.outboxRepo != nil {
+		if err := o.outboxRepo.InsertOutboxEvent(ctx, "RiskDecision", resp.TransactionID, resp); err != nil {
+			slog.Error("failed to write outbox event - DATA LOSS WARNING",
+				"error", err,
+				"transaction_id", resp.TransactionID,
+			)
+			return err
+		}
+	}
+	return nil
 }
 
 func (o *Orchestrator) evaluateRules(ctx context.Context, req *models.RiskRequest, payload *models.EnrichedPayload) (*clients.EvaluateResponse, error) {
@@ -191,6 +358,7 @@ func (o *Orchestrator) evaluateRules(ctx context.Context, req *models.RiskReques
 		Amount:        payload.Amount,
 		Currency:      payload.Currency,
 		DeviceId:      payload.DeviceID,
+		IpAddress:     payload.IPAddress,
 		Features:      features,
 	}
 
@@ -226,10 +394,10 @@ func collectErrors(errs ...error) []models.OrchestratorError {
 }
 
 type errGroup struct {
-	ctx    context.Context
-	cancel context.CancelFunc
-	mu     sync.Mutex
-	errs   []error
+	ctx  context.Context
+	wg   sync.WaitGroup
+	mu   sync.Mutex
+	errs []error
 }
 
 func newErrGroup(ctx context.Context) *errGroup {
@@ -237,7 +405,9 @@ func newErrGroup(ctx context.Context) *errGroup {
 }
 
 func (g *errGroup) Go(fn func() error) {
+	g.wg.Add(1)
 	go func() {
+		defer g.wg.Done()
 		err := fn()
 		if err != nil {
 			g.mu.Lock()
@@ -248,19 +418,48 @@ func (g *errGroup) Go(fn func() error) {
 }
 
 func (g *errGroup) Wait() error {
-	<-g.ctx.Done()
+	done := make(chan struct{})
+	go func() {
+		g.wg.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-g.ctx.Done():
+	}
+
 	g.mu.Lock()
 	defer g.mu.Unlock()
 
 	slog.Info("errGroup: wait complete", "error_count", len(g.errs), "ctx_error", g.ctx.Err())
 
 	if len(g.errs) > 0 {
-		slog.Error("errGroup: returning captured error", "error", g.errs[0])
 		return g.errs[0]
 	}
 	if g.ctx.Err() != nil {
-		slog.Error("errGroup: returning context error", "error", g.ctx.Err())
 		return g.ctx.Err()
 	}
 	return nil
+}
+
+func parseAmount(v interface{}) float64 {
+	if v == nil {
+		return 0.0
+	}
+	switch val := v.(type) {
+	case float64:
+		return val
+	case float32:
+		return float64(val)
+	case int:
+		return float64(val)
+	case int64:
+		return float64(val)
+	case string:
+		f, _ := strconv.ParseFloat(val, 64)
+		return f
+	default:
+		return 0.0
+	}
 }

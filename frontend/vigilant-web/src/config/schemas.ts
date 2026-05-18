@@ -25,6 +25,7 @@ export const provisionUserSchema = z.object({
   lastName: z.string().min(1, "Last name is required"),
   emailPrefix: z.string().min(1, "Email prefix is required").regex(/^[a-zA-Z0-9.-]+$/, "Invalid email prefix"),
   role: z.enum(["ADMIN", "INVESTIGATOR", "MLE", "OPS"]),
+  tenant_scope: z.enum(["global", "cc", "ieee", "vigilant_ecommerce"]),
 });
 
 export type ProvisionUserFormData = z.infer<typeof provisionUserSchema>;
@@ -36,11 +37,19 @@ export const roleOptions: { label: string; value: UserRole }[] = [
   { label: "Operations", value: "OPS" },
 ];
 
+export const tenantOptions = [
+  { label: "Global Scope", value: "global" },
+  { label: "Credit Card (cc)", value: "cc" },
+  { label: "IEEE CIS (ieee)", value: "ieee" },
+  { label: "Vigilant E-commerce", value: "vigilant_ecommerce" },
+];
+
 export const editUserSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   role: z.enum(["ADMIN", "INVESTIGATOR", "MLE", "OPS"]),
   accountStatus: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"]),
+  tenant_scope: z.enum(["global", "cc", "ieee", "vigilant_ecommerce"]),
   avatarUrl: z.string().url("Must be a valid URL").optional().or(z.literal('')),
 });
 

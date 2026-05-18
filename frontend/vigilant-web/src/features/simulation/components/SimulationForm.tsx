@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { SimulationRequest, SimulationResponse } from "../types";
-import { Loader2, Zap, Target, Hash } from "lucide-react";
+import { Loader2, Zap, Target, Hash, Database } from "lucide-react";
 
 interface SimulationFormProps {
   onSubmit: (request: SimulationRequest) => Promise<void>;
@@ -12,6 +12,7 @@ interface SimulationFormProps {
 }
 
 export function SimulationForm({ onSubmit, isLoading }: SimulationFormProps) {
+  const [profile, setProfile] = useState<"ieee" | "cc" | "vigilant_ecommerce" | "mixed">("mixed");
   const [mode, setMode] = useState<"random" | "targeted">("random");
   const [volume, setVolume] = useState<number>(1000);
   const [targetUserId, setTargetUserId] = useState<string>("");
@@ -19,6 +20,7 @@ export function SimulationForm({ onSubmit, isLoading }: SimulationFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const request: SimulationRequest = {
+      profile,
       mode,
       volume,
       ...(mode === "targeted" && { target_user_id: targetUserId }),
@@ -33,6 +35,29 @@ export function SimulationForm({ onSubmit, isLoading }: SimulationFormProps) {
       <div className="absolute inset-0 bg-gradient-to-br from-[var(--color-brand-accent)]/5 to-transparent opacity-50 pointer-events-none" />
       
       <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="h-4 w-1 bg-[var(--color-brand-accent)] rounded-full" />
+            <label className="text-sm font-bold uppercase tracking-widest text-[var(--text-secondary)]">Data Profile Selection</label>
+          </div>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Database className="h-4 w-4 text-[var(--text-tertiary)]" />
+            </div>
+            <select
+              value={profile}
+              onChange={(e) => setProfile(e.target.value as "ieee" | "cc" | "vigilant_ecommerce" | "mixed")}
+              disabled={isLoading}
+              className="w-full h-12 pl-10 pr-4 bg-[var(--bg-card)]/50 border border-[var(--border)] rounded-xl text-[var(--text-secondary)] text-sm font-bold focus:outline-none focus:border-[var(--color-brand-accent)] focus:ring-1 focus:ring-[var(--color-brand-accent)] transition-all appearance-none cursor-pointer"
+            >
+              <option value="ieee">E-Commerce (IEEE)</option>
+              <option value="cc">Credit Card (PCA)</option>
+              <option value="vigilant_ecommerce">Cold-Start (Vigilant Generic)</option>
+              <option value="mixed">Mixed Traffic</option>
+            </select>
+          </div>
+        </div>
+
         <div className="space-y-4">
           <div className="flex items-center gap-2 mb-2">
             <div className="h-4 w-1 bg-[var(--color-brand-accent)] rounded-full" />

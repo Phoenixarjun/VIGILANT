@@ -18,6 +18,11 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ pat
     forwardHeaders['Authorization'] = authHeader;
   }
 
+  const tenantHeader = request.headers.get('x-tenant-id');
+  if (tenantHeader) {
+    forwardHeaders['X-Tenant-Id'] = tenantHeader;
+  }
+
   const fetchOptions: RequestInit = {
     method: request.method,
     headers: forwardHeaders,

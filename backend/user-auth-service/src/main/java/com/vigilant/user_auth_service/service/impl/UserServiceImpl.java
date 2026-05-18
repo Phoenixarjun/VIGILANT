@@ -46,6 +46,12 @@ public class UserServiceImpl implements UserService {
 
         String employeeId = generateEmployeeId();
 
+        // Ensure global scope for ADMIN/OPS
+        String tenantScope = request.tenantScope();
+        if (tenantScope == null || request.role() == com.vigilant.user_auth_service.domain.model.Role.ADMIN || request.role() == com.vigilant.user_auth_service.domain.model.Role.OPS) {
+            tenantScope = "global";
+        }
+
         User user = User.builder()
                 .employeeId(employeeId)
                 .firstName(request.firstName())
@@ -53,6 +59,7 @@ public class UserServiceImpl implements UserService {
                 .email(fullEmail)
                 .passwordHash(passwordEncoder.encode(DEFAULT_PASSWORD))
                 .role(request.role())
+                .tenantScope(tenantScope)
                 .accountStatus(AccountStatus.ACTIVE)
                 .requiresPasswordChange(Boolean.TRUE)
                 .build();
@@ -96,7 +103,15 @@ public class UserServiceImpl implements UserService {
         User user = getUserById(userId);
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
+        
+        // Ensure global scope for ADMIN/OPS
+        String newTenantScope = request.tenantScope();
+        if (newTenantScope == null || request.role() == com.vigilant.user_auth_service.domain.model.Role.ADMIN || request.role() == com.vigilant.user_auth_service.domain.model.Role.OPS) {
+            newTenantScope = "global";
+        }
+        
         user.setRole(request.role());
+        user.setTenantScope(newTenantScope);
         user.setAccountStatus(request.accountStatus());
         user.setAvatarUrl(request.avatarUrl());
         User savedUser = userRepository.save(user);
@@ -133,6 +148,7 @@ public class UserServiceImpl implements UserService {
                 user.getPhoneNumber(),
                 user.getAvatarUrl(),
                 user.getRole(),
+                user.getTenantScope(),
                 user.getAccountStatus(),
                 user.getRequiresPasswordChange(),
                 user.getLastLoginAt(),

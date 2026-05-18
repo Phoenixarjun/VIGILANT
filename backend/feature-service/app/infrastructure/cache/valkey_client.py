@@ -30,10 +30,10 @@ class ValkeyCacheClient(AbstractCacheClient):
                 return json.loads(data)
             return None
             
-        except RedisError as e:
-            # If Redis goes down, we log the error but don't crash the app.
+        except Exception as e:
+            # If Redis goes down or JSON deserialization fails, we log the error but don't crash the app.
             # We return None so the Service layer can inject the safe defaults.
-            logger.error(f"Valkey fetch failed for user {user_id}: {str(e)}")
+            logger.error(f"Valkey fetch/decode failed for user {user_id}: {str(e)}")
             return None
 
     async def is_healthy(self) -> bool:

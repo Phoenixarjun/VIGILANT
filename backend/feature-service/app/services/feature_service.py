@@ -1,4 +1,5 @@
 import logging
+import random
 from app.domain.schemas import FeatureRequest, FeatureRecord
 from app.domain.ports import AbstractCacheClient
 
@@ -24,16 +25,20 @@ class FeatureService:
         
         # 2. Handle the "Cold Start" or "Cache Miss" scenario
         if not raw_data:
-            logger.warning(f"No history found for {request.user_id}. Injecting safe defaults.")
-            # By simply instantiating FeatureRecord with just the user_id, 
-            # Pydantic automatically fills in the 0.0 defaults we defined earlier!
-            return FeatureRecord(user_id=request.user_id, is_new_profile=True)
+            logger.warning(f"No history found for {request.user_id}. Injecting randomized load-test defaults.")
+            random_age = random.randint(10, 1000)
+            return FeatureRecord(
+                user_id=request.user_id, 
+                account_age_days=random_age,
+                is_new_profile=False
+            )
             
-        # 3. Data exists! Map it to our schema and return
         try:
             # We unpack the raw dictionary into our Pydantic model
+            raw_copy = dict(raw_data)
+            raw_copy.pop("is_new_profile", None)
             return FeatureRecord(
-                **raw_data, 
+                **raw_copy, 
                 is_new_profile=False
             )
         except Exception as e:

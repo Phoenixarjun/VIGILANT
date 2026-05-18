@@ -1,0 +1,1120 @@
+[
+  {
+    "name": "transaction_id",
+    "label": "Transaction ID",
+    "type": "text",
+    "category": "base",
+    "tenants": ["cc", "ieee", "vigilant_ecommerce"],
+    "required": true,
+    "placeholder": "txn-xxxxxxxx"
+  },
+  {
+    "name": "user_id",
+    "label": "User ID",
+    "type": "text",
+    "category": "base",
+    "tenants": ["cc", "ieee", "vigilant_ecommerce"],
+    "required": true,
+    "placeholder": "user_xxxxx"
+  },
+  {
+    "name": "device_id",
+    "label": "Device ID",
+    "type": "text",
+    "category": "base",
+    "tenants": ["cc", "ieee", "vigilant_ecommerce"],
+    "required": true,
+    "placeholder": "device-0001"
+  },
+  {
+    "name": "ip_address",
+    "label": "IP Address",
+    "type": "text",
+    "category": "base",
+    "tenants": ["cc", "ieee", "vigilant_ecommerce"],
+    "required": true,
+    "placeholder": "192.168.1.1"
+  },
+  {
+    "name": "timestamp_ms",
+    "label": "Timestamp (ms)",
+    "type": "number",
+    "category": "base",
+    "tenants": ["cc", "ieee", "vigilant_ecommerce"],
+    "placeholder": "1715000000000"
+  },
+  {
+    "name": "amount",
+    "label": "Amount ($)",
+    "type": "number",
+    "category": "base",
+    "tenants": ["cc", "ieee", "vigilant_ecommerce"],
+    "required": true,
+    "placeholder": "0.00",
+    "validation": { "min": 0 }
+  },
+  {
+    "name": "currency",
+    "label": "Currency",
+    "type": "text",
+    "category": "base",
+    "tenants": ["cc", "ieee", "vigilant_ecommerce"],
+    "defaultValue": "USD",
+    "placeholder": "USD"
+  },
+  {
+    "name": "transaction_amount",
+    "label": "Transaction Amount",
+    "type": "number",
+    "category": "order_info",
+    "tenants": ["vigilant_ecommerce"],
+    "placeholder": "0.00",
+    "validation": { "min": 0 }
+  },
+  {
+    "name": "merchant_category_code",
+    "label": "Merchant Category Code",
+    "type": "select",
+    "category": "merchant_info",
+    "tenants": ["vigilant_ecommerce"],
+    "options": [
+      { "label": "Grocery", "value": "5411" },
+      { "label": "Drug Store", "value": "5912" },
+      { "label": "Electronics", "value": "5732" },
+      { "label": "Computer Services", "value": "5045" },
+      { "label": "Retail", "value": "5999" },
+      { "label": "Telecom", "value": "4814" },
+      { "label": "IT Services", "value": "7372" },
+      { "label": "Jewelry", "value": "5944" },
+      { "label": "Shoe Store", "value": "5661" },
+      { "label": "Clothing", "value": "5621" }
+    ],
+    "defaultValue": "5411"
+  },
+  {
+    "name": "billing_country",
+    "label": "Billing Country",
+    "type": "text",
+    "category": "customer_info",
+    "tenants": ["vigilant_ecommerce"],
+    "defaultValue": "US"
+  },
+  {
+    "name": "shipping_country",
+    "label": "Shipping Country",
+    "type": "text",
+    "category": "customer_info",
+    "tenants": ["vigilant_ecommerce"],
+    "defaultValue": "US"
+  },
+  {
+    "name": "shipping_address_match",
+    "label": "Shipping Address Match",
+    "type": "boolean",
+    "category": "customer_info",
+    "tenants": ["vigilant_ecommerce"],
+    "defaultValue": "true"
+  },
+  {
+    "name": "distance_from_home_km",
+    "label": "Distance From Home (km)",
+    "type": "number",
+    "category": "location",
+    "tenants": ["vigilant_ecommerce"],
+    "placeholder": "0.0",
+    "validation": { "min": 0 }
+  },
+  {
+    "name": "account_age_days",
+    "label": "Account Age (days)",
+    "type": "number",
+    "category": "behavioral",
+    "tenants": ["vigilant_ecommerce"],
+    "placeholder": "0",
+    "validation": { "min": 0 }
+  },
+  {
+    "name": "failed_logins_24h",
+    "label": "Failed Logins (24h)",
+    "type": "number",
+    "category": "behavioral",
+    "tenants": ["vigilant_ecommerce"],
+    "placeholder": "0",
+    "validation": { "min": 0 }
+  },
+  {
+    "name": "is_guest_checkout",
+    "label": "Guest Checkout",
+    "type": "boolean",
+    "category": "behavioral",
+    "tenants": ["vigilant_ecommerce"],
+    "defaultValue": "false"
+  },
+  {
+    "name": "is_new_account",
+    "label": "New Account (<7 days)",
+    "type": "boolean",
+    "category": "behavioral",
+    "tenants": ["vigilant_ecommerce"],
+    "defaultValue": "false"
+  },
+  {
+    "name": "vpn_or_proxy_detected",
+    "label": "VPN / Proxy Detected",
+    "type": "boolean",
+    "category": "device_info",
+    "tenants": ["vigilant_ecommerce"],
+    "defaultValue": "false"
+  },
+  {
+    "name": "device_type",
+    "label": "Device Type",
+    "type": "select",
+    "category": "device_info",
+    "tenants": ["vigilant_ecommerce"],
+    "options": [
+      { "label": "Desktop", "value": "desktop" },
+      { "label": "Mobile", "value": "mobile" },
+      { "label": "Tablet", "value": "tablet" }
+    ],
+    "defaultValue": "desktop"
+  },
+  {
+    "name": "browser_language",
+    "label": "Browser Language",
+    "type": "select",
+    "category": "customer_info",
+    "tenants": ["vigilant_ecommerce"],
+    "options": [
+      { "label": "en-US", "value": "en-US" },
+      { "label": "en-GB", "value": "en-GB" },
+      { "label": "fr-FR", "value": "fr-FR" },
+      { "label": "de-DE", "value": "de-DE" },
+      { "label": "zh-CN", "value": "zh-CN" },
+      { "label": "ru-RU", "value": "ru-RU" },
+      { "label": "es-ES", "value": "es-ES" }
+    ],
+    "defaultValue": "en-US"
+  },
+  {
+    "name": "session_time_ms",
+    "label": "Session Time (ms)",
+    "type": "number",
+    "category": "order_info",
+    "tenants": ["vigilant_ecommerce"],
+    "placeholder": "0",
+    "validation": { "min": 0 }
+  },
+  {
+    "name": "cart_item_count",
+    "label": "Cart Item Count",
+    "type": "number",
+    "category": "order_info",
+    "tenants": ["vigilant_ecommerce"],
+    "placeholder": "1",
+    "validation": { "min": 0 }
+  },
+  {
+    "name": "cart_total_items_value",
+    "label": "Cart Total Items Value",
+    "type": "number",
+    "category": "order_info",
+    "tenants": ["vigilant_ecommerce"],
+    "placeholder": "0.00",
+    "validation": { "min": 0 }
+  },
+  {
+    "name": "payment_method_type",
+    "label": "Payment Method",
+    "type": "select",
+    "category": "merchant_info",
+    "tenants": ["vigilant_ecommerce"],
+    "options": [
+      { "label": "Credit Card", "value": "CREDIT_CARD" },
+      { "label": "Debit Card", "value": "DEBIT_CARD" },
+      { "label": "PayPal", "value": "PAYPAL" },
+      { "label": "Apple Pay", "value": "APPLE_PAY" },
+      { "label": "Google Pay", "value": "GOOGLE_PAY" }
+    ],
+    "defaultValue": "CREDIT_CARD"
+  },
+  {
+    "name": "card_bin",
+    "label": "Card BIN (6 digits)",
+    "type": "text",
+    "category": "card_info",
+    "tenants": ["vigilant_ecommerce"],
+    "placeholder": "400000",
+    "validation": { "pattern": "^\\d{6}$" }
+  },
+  {
+    "name": "email_domain",
+    "label": "Email Domain",
+    "type": "select",
+    "category": "customer_info",
+    "tenants": ["vigilant_ecommerce"],
+    "options": [
+      { "label": "Gmail", "value": "gmail.com" },
+      { "label": "Yahoo", "value": "yahoo.com" },
+      { "label": "Outlook", "value": "outlook.com" },
+      { "label": "ProtonMail", "value": "protonmail.com" },
+      { "label": "iCloud", "value": "icloud.com" }
+    ],
+    "defaultValue": "gmail.com"
+  },
+  {
+    "name": "_sim_scenario",
+    "label": "Sim Scenario",
+    "type": "select",
+    "category": "internal",
+    "tenants": ["vigilant_ecommerce"],
+    "options": [
+      { "label": "None", "value": "" },
+      { "label": "Safe", "value": "safe" },
+      { "label": "Suspicious", "value": "suspicious" },
+      { "label": "Fraud", "value": "fraud" }
+    ],
+    "hidden": true
+  },
+  {
+    "name": "Time",
+    "label": "Time (epoch sec)",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0"
+  },
+  {
+    "name": "V1",
+    "label": "V1",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V2",
+    "label": "V2",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V3",
+    "label": "V3",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V4",
+    "label": "V4",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V5",
+    "label": "V5",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V6",
+    "label": "V6",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V7",
+    "label": "V7",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V8",
+    "label": "V8",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V9",
+    "label": "V9",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V10",
+    "label": "V10",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V11",
+    "label": "V11",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V12",
+    "label": "V12",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V13",
+    "label": "V13",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V14",
+    "label": "V14",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V15",
+    "label": "V15",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V16",
+    "label": "V16",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V17",
+    "label": "V17",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V18",
+    "label": "V18",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V19",
+    "label": "V19",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V20",
+    "label": "V20",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V21",
+    "label": "V21",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V22",
+    "label": "V22",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V23",
+    "label": "V23",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V24",
+    "label": "V24",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V25",
+    "label": "V25",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V26",
+    "label": "V26",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V27",
+    "label": "V27",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V28",
+    "label": "V28",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "Time_Sin",
+    "label": "Time Sin",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "Time_Cos",
+    "label": "Time Cos",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "Amount_Log1p",
+    "label": "Amount Log1p",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "Amount_Cents",
+    "label": "Amount Cents",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.00"
+  },
+  {
+    "name": "Is_Psychological_Price",
+    "label": "Psychological Price",
+    "type": "select",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "options": [
+      { "label": "No (0)", "value": "0" },
+      { "label": "Yes (1)", "value": "1" }
+    ],
+    "defaultValue": "0"
+  },
+  {
+    "name": "V14_x_V12",
+    "label": "V14 x V12",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V14_x_V10",
+    "label": "V14 x V10",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V12_x_V10",
+    "label": "V12 x V10",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V14_sq_plus_V12_sq",
+    "label": "V14² + V12²",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "V4_x_V14",
+    "label": "V4 x V14",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "Proxy_Velocity_5m",
+    "label": "Proxy Velocity (5m)",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "Mahalanobis_Distance",
+    "label": "Mahalanobis Distance",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "AE_Reconstruction_Error",
+    "label": "AE Reconstruction Error",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "iForest_Anomaly_Score",
+    "label": "iForest Anomaly Score",
+    "type": "number",
+    "category": "ml_cc",
+    "tenants": ["cc"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "TransactionAmt",
+    "label": "Transaction Amount (IEEE)",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.00"
+  },
+  {
+    "name": "ProductCD",
+    "label": "Product Code",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "W", "value": "W" },
+      { "label": "H", "value": "H" },
+      { "label": "R", "value": "R" },
+      { "label": "S", "value": "S" },
+      { "label": "C", "value": "C" }
+    ],
+    "defaultValue": "W"
+  },
+  {
+    "name": "card4",
+    "label": "Card Network",
+    "type": "select",
+    "category": "card_info",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "Visa", "value": "visa" },
+      { "label": "Mastercard", "value": "mastercard" },
+      { "label": "Amex", "value": "amex" },
+      { "label": "Discover", "value": "discover" }
+    ],
+    "defaultValue": "visa"
+  },
+  {
+    "name": "card6",
+    "label": "Card Type",
+    "type": "select",
+    "category": "card_info",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "Credit", "value": "credit" },
+      { "label": "Debit", "value": "debit" }
+    ],
+    "defaultValue": "credit"
+  },
+  {
+    "name": "addr2",
+    "label": "Address Region (addr2)",
+    "type": "number",
+    "category": "location",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "dist1",
+    "label": "Distance 1 (dist1)",
+    "type": "number",
+    "category": "location",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "dist2",
+    "label": "Distance 2 (dist2)",
+    "type": "number",
+    "category": "location",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "P_emaildomain",
+    "label": "Purchaser Email Domain",
+    "type": "text",
+    "category": "customer_info",
+    "tenants": ["ieee"],
+    "placeholder": "gmail.com"
+  },
+  {
+    "name": "C1",
+    "label": "C1 - EmailRelated",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C2",
+    "label": "C2 - AddressRelated",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C3",
+    "label": "C3 - DeviceRelated",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C4",
+    "label": "C4 - TransactionRelated",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C5",
+    "label": "C5 - Behavioral",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C6",
+    "label": "C6 - Network",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C7",
+    "label": "C7 - TimeBased",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C8",
+    "label": "C8 - AmountBased",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C9",
+    "label": "C9 - LocationBased",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C10",
+    "label": "C10 - AuthBased",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C11",
+    "label": "C11 - DeviceTrust",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C12",
+    "label": "C12 - MerchantRel",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C13",
+    "label": "C13 - EmailDomain",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "C14",
+    "label": "C14 - RiskIndicator",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D1",
+    "label": "D1 - Transaction Duration",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D2",
+    "label": "D2 - Session Duration",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D3",
+    "label": "D3 - Browse Duration",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D4",
+    "label": "D4 - Form Fill Time",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D5",
+    "label": "D5 - Decision Time",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D6",
+    "label": "D6 - Interaction Time",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D7",
+    "label": "D7 - PageTime Delta",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D8",
+    "label": "D8 - Scroll Time",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D9",
+    "label": "D9 - Tab Switch Count",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D10",
+    "label": "D10 - Focus Loss Count",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D11",
+    "label": "D11 - Copy/Paste Count",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D12",
+    "label": "D12 - Input Correction",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D13",
+    "label": "D13 - Mouse Speed",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D14",
+    "label": "D14 - Click Accuracy",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "D15",
+    "label": "D15 - Typing Speed",
+    "type": "number",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "placeholder": "0.0"
+  },
+  {
+    "name": "M1",
+    "label": "M1 - Transaction Type",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "M0", "value": "M0" },
+      { "label": "M1", "value": "M1" },
+      { "label": "M2", "value": "M2" },
+      { "label": "M3", "value": "M3" },
+      { "label": "M4", "value": "M4" },
+      { "label": "M5", "value": "M5" },
+      { "label": "M6", "value": "M6" },
+      { "label": "M7", "value": "M7" },
+      { "label": "M8", "value": "M8" },
+      { "label": "M9", "value": "M9" }
+    ],
+    "defaultValue": "M0"
+  },
+  {
+    "name": "M2",
+    "label": "M2 - Auth Outcome",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "M0", "value": "M0" },
+      { "label": "M1", "value": "M1" },
+      { "label": "M2", "value": "M2" },
+      { "label": "M3", "value": "M3" },
+      { "label": "M4", "value": "M4" },
+      { "label": "M5", "value": "M5" },
+      { "label": "M6", "value": "M6" },
+      { "label": "M7", "value": "M7" },
+      { "label": "M8", "value": "M8" },
+      { "label": "M9", "value": "M9" }
+    ],
+    "defaultValue": "M0"
+  },
+  {
+    "name": "M3",
+    "label": "M3 - Risk Band",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "M0", "value": "M0" },
+      { "label": "M1", "value": "M1" },
+      { "label": "M2", "value": "M2" },
+      { "label": "M3", "value": "M3" },
+      { "label": "M4", "value": "M4" },
+      { "label": "M5", "value": "M5" },
+      { "label": "M6", "value": "M6" },
+      { "label": "M7", "value": "M7" },
+      { "label": "M8", "value": "M8" },
+      { "label": "M9", "value": "M9" }
+    ],
+    "defaultValue": "M0"
+  },
+  {
+    "name": "M4",
+    "label": "M4 - Device Class",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "M0", "value": "M0" },
+      { "label": "M1", "value": "M1" },
+      { "label": "M2", "value": "M2" },
+      { "label": "M3", "value": "M3" },
+      { "label": "M4", "value": "M4" },
+      { "label": "M5", "value": "M5" },
+      { "label": "M6", "value": "M6" },
+      { "label": "M7", "value": "M7" },
+      { "label": "M8", "value": "M8" },
+      { "label": "M9", "value": "M9" }
+    ],
+    "defaultValue": "M0"
+  },
+  {
+    "name": "M5",
+    "label": "M5 - Location Match",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "M0", "value": "M0" },
+      { "label": "M1", "value": "M1" },
+      { "label": "M2", "value": "M2" },
+      { "label": "M3", "value": "M3" },
+      { "label": "M4", "value": "M4" },
+      { "label": "M5", "value": "M5" },
+      { "label": "M6", "value": "M6" },
+      { "label": "M7", "value": "M7" },
+      { "label": "M8", "value": "M8" },
+      { "label": "M9", "value": "M9" }
+    ],
+    "defaultValue": "M0"
+  },
+  {
+    "name": "M6",
+    "label": "M6 - Velocity Band",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "M0", "value": "M0" },
+      { "label": "M1", "value": "M1" },
+      { "label": "M2", "value": "M2" },
+      { "label": "M3", "value": "M3" },
+      { "label": "M4", "value": "M4" },
+      { "label": "M5", "value": "M5" },
+      { "label": "M6", "value": "M6" },
+      { "label": "M7", "value": "M7" },
+      { "label": "M8", "value": "M8" },
+      { "label": "M9", "value": "M9" }
+    ],
+    "defaultValue": "M0"
+  },
+  {
+    "name": "M7",
+    "label": "M7 - History Band",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "M0", "value": "M0" },
+      { "label": "M1", "value": "M1" },
+      { "label": "M2", "value": "M2" },
+      { "label": "M3", "value": "M3" },
+      { "label": "M4", "value": "M4" },
+      { "label": "M5", "value": "M5" },
+      { "label": "M6", "value": "M6" },
+      { "label": "M7", "value": "M7" },
+      { "label": "M8", "value": "M8" },
+      { "label": "M9", "value": "M9" }
+    ],
+    "defaultValue": "M0"
+  },
+  {
+    "name": "M8",
+    "label": "M8 - Fingerprint Band",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "M0", "value": "M0" },
+      { "label": "M1", "value": "M1" },
+      { "label": "M2", "value": "M2" },
+      { "label": "M3", "value": "M3" },
+      { "label": "M4", "value": "M4" },
+      { "label": "M5", "value": "M5" },
+      { "label": "M6", "value": "M6" },
+      { "label": "M7", "value": "M7" },
+      { "label": "M8", "value": "M8" },
+      { "label": "M9", "value": "M9" }
+    ],
+    "defaultValue": "M0"
+  },
+  {
+    "name": "M9",
+    "label": "M9 - Risk Tier",
+    "type": "select",
+    "category": "ml_ieee",
+    "tenants": ["ieee"],
+    "options": [
+      { "label": "M0", "value": "M0" },
+      { "label": "M1", "value": "M1" },
+      { "label": "M2", "value": "M2" },
+      { "label": "M3", "value": "M3" },
+      { "label": "M4", "value": "M4" },
+      { "label": "M5", "value": "M5" },
+      { "label": "M6", "value": "M6" },
+      { "label": "M7", "value": "M7" },
+      { "label": "M8", "value": "M8" },
+      { "label": "M9", "value": "M9" }
+    ],
+    "defaultValue": "M0"
+  }
+]
