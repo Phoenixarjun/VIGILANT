@@ -42,7 +42,7 @@ public class ElasticsearchAuditSearchService implements AuditSearchService {
 
     @Override
     public PaginatedResult<AuditResponseDTO> search(AuditSearchCriteria criteria, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt"));
         log.debug("Searching audit records with criteria: {}, page={}", criteria, page);
         
         NativeQueryBuilder queryBuilder = new NativeQueryBuilder();
@@ -162,6 +162,7 @@ public class ElasticsearchAuditSearchService implements AuditSearchService {
                     .riskScore(record.getRiskScore())
                     .payload(parsePayload(record.getFullPayload()))
                     .createdAt(record.getCreatedAt())
+                    .updatedAt(record.getUpdatedAt() != null ? record.getUpdatedAt() : record.getCreatedAt())
                     .resolutionStatus(record.getResolutionStatus())
                     .investigatorId(record.getInvestigatorId())
                     .resolvedAt(record.getResolvedAt())

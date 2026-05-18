@@ -38,17 +38,33 @@ public class AuditServiceImpl implements AuditService {
     public AuditRecord processAuditEvent(String transactionId, String userId, String decision, 
                                       int riskScore, String fullPayload) {
         if (auditRecordRepository.existsByTransactionId(transactionId)) {
-            log.info("Audit record already exists for transaction: {}", transactionId);
             AuditRecord existing = auditRecordRepository.findByTransactionId(transactionId)
                     .orElseThrow();
-            
+
+            boolean changed = false;
+
             // Update userId if it was UNKNOWN
             if (("UNKNOWN".equals(existing.getUserId()) || existing.getUserId() == null) && !"UNKNOWN".equals(userId)) {
                 existing.setUserId(userId);
+                changed = true;
+            }
+
+            // Upsert: if the decision or risk score changed (e.g. REVIEW -> BLOCK), update and resurface the record
+            if (!decision.equals(existing.getDecision()) || riskScore != existing.getRiskScore()) {
+                log.info("Audit record updated for transaction: {} [{} {} -> {} {}]",
+                        transactionId, existing.getDecision(), existing.getRiskScore(), decision, riskScore);
+                existing.setDecision(decision);
+                existing.setRiskScore(riskScore);
+                existing.setFullPayload(fullPayload);
+                existing.setUpdatedAt(Instant.now()); // resurface at top of queue
+                changed = true;
+            }
+
+            if (changed) {
                 auditRecordRepository.save(existing);
             }
 
-            // Re-index to Elasticsearch to ensure consistency (e.g. if previous indexing failed)
+            // Re-index to Elasticsearch (CQRS Read Model)
             searchService.indexAuditRecord(existing);
             return existing;
         }

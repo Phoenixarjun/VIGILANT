@@ -47,4 +47,7 @@ public class AuditDocument {
 
     @Field(type = FieldType.Date)
     private Instant resolvedAt;
+
+    @Field(type = FieldType.Date)
+    private Instant updatedAt;
 }
