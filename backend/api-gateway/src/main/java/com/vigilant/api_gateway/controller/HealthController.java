@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
+import java.lang.management.ManagementFactory;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.HashMap;
@@ -114,7 +115,7 @@ public class HealthController {
             "used", runtime.totalMemory() - runtime.freeMemory()
         ));
         jvm.put("processors", runtime.availableProcessors());
-        jvm.put("uptime", Runtime.getRuntime().freeMemory());
+        jvm.put("uptime", ManagementFactory.getRuntimeMXBean().getUptime());
         
         Map<String, Object> thread = new HashMap<>();
         ThreadGroup threadGroup = Thread.currentThread().getThreadGroup();

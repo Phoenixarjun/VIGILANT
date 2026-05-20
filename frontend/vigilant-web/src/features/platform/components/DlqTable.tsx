@@ -8,7 +8,8 @@ import {
   Terminal, 
   Activity,
   ChevronRight,
-  ChevronDown
+  ChevronDown,
+  Cpu
 } from 'lucide-react';
 import { DlqEvent } from '../actions/dlq.actions';
 import { Card } from '@/components/ui/card';
@@ -21,6 +22,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ReplayButton } from './ReplayButton';
+import { DlqAiAnalysisButton } from './DlqAiAnalysis';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 interface DlqTableProps {
   events: DlqEvent[];
@@ -29,6 +32,9 @@ interface DlqTableProps {
 export function DlqTable({ events }: DlqTableProps) {
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [selectedPayload, setSelectedPayload] = useState<string | null>(null);
+  const [aiAnalyzeEvent, setAiAnalyzeEvent] = useState<string | null>(null);
+  const user = useAuthStore((s) => s.user);
+  const opsId = user?.id || '';
 
   const toggleRow = (id: string) => {
     setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
@@ -116,11 +122,33 @@ export function DlqTable({ events }: DlqTableProps) {
                   </tr>
                   {expandedRows[event.id] && (
                     <tr className="bg-[var(--bg-surface)]/20">
-                      <td colSpan={5} className="px-12 py-4">
-                        <div className="text-xs text-[var(--text-tertiary)] font-inter mb-2 uppercase tracking-widest font-bold">Error Trace Context</div>
-                        <div className="bg-rose-500/5 border border-rose-500/10 rounded-lg p-3 text-rose-300 font-mono text-xs italic">
-                          &gt; {event.error_reason}
+                      <td colSpan={5} className="px-12 py-4 space-y-4">
+                        <div>
+                          <div className="text-xs text-[var(--text-tertiary)] font-inter mb-2 uppercase tracking-widest font-bold">Error Trace Context</div>
+                          <div className="bg-rose-500/5 border border-rose-500/10 rounded-lg p-3 text-rose-300 font-mono text-xs italic">
+                            &gt; {event.error_reason}
+                          </div>
                         </div>
+                        {aiAnalyzeEvent === event.id ? (
+                          <div className="max-w-lg">
+                            <DlqAiAnalysisButton
+                              eventId={event.id}
+                              rawPayload={event.raw_payload}
+                              errorReason={event.error_reason}
+                              opsId={opsId}
+                            />
+                          </div>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setAiAnalyzeEvent(event.id)}
+                            className="text-[var(--color-brand-highlight)] hover:text-[var(--color-brand-accent)] hover:bg-[var(--color-brand-highlight)]/5 text-[9px] font-black uppercase tracking-widest gap-2"
+                          >
+                            <Cpu className="h-3.5 w-3.5" />
+                            Analyze with AI
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   )}
