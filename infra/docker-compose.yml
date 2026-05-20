@@ -54,6 +54,7 @@ services:
 
   # Debezium CDC
   debezium-connect:
+    init: true
     image: debezium/connect:2.4
     container_name: vigilant-debezium-connect
     ports:
@@ -64,6 +65,7 @@ services:
       - CONFIG_STORAGE_TOPIC=my_connect_configs
       - OFFSET_STORAGE_TOPIC=my_connect_offsets
       - STATUS_STORAGE_TOPIC=my_connect_statuses
+      - CONNECT_BOOTSTRAP_SERVERS=redpanda:29092
     depends_on:
       postgres-orchestrator:
         condition: service_started
@@ -225,6 +227,7 @@ services:
 
   # ML Inference Service (Python FastAPI)
   ml-inference-service:
+    init: true
     build:
       context: ../backend/ml-inference-service
       dockerfile: Dockerfile
@@ -367,6 +370,7 @@ services:
 
   # API Gateway (Spring Boot)
   api-gateway:
+    init: true
     build:
       context: ../backend/api-gateway
       dockerfile: Dockerfile
@@ -377,7 +381,7 @@ services:
       - SERVER_PORT=8081
       - SPRING_PROFILES_ACTIVE=local
       - AUTH_SERVICE_URL=http://user-auth-service:8101
-      - RISK_ORCHESTRATOR_URL=http://risk-orchestrator:8080
+      - RISK_ORCHESTRATOR_URL=http://risk-orchestrator:8090
       - SIMULATION_SERVICE_URL=http://simulation-service:8082
       - SPRING_DATA_REDIS_HOST=valkey-orchestrator
       - SPRING_DATA_REDIS_PORT=6379
@@ -398,6 +402,7 @@ services:
 
   # User Auth Service (Java Spring Boot)
   user-auth-service:
+    init: true
     build:
       context: ../backend/user-auth-service
       dockerfile: Dockerfile
@@ -427,6 +432,7 @@ services:
 
   # Audit Service (Java Spring Boot)
   audit-service:
+    init: true
     build:
       context: ../backend/audit-service
       dockerfile: Dockerfile
@@ -449,7 +455,7 @@ services:
       redpanda:
         condition: service_started
       elasticsearch:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8103/actuator/health || exit 1"]
       interval: 30s
@@ -507,6 +513,7 @@ services:
 
   # Stream Aggregator (Java Spring Boot)
   stream-aggregator:
+    init: true
     build:
       context: ../backend/stream-aggregator
       dockerfile: Dockerfile
@@ -532,6 +539,7 @@ services:
 
   # Feedback Service (Java Spring Boot)
   feedback-service:
+    init: true
     build:
       context: ../backend/feedback-service
       dockerfile: Dockerfile
@@ -556,6 +564,7 @@ services:
 
   # MLOps Service (Python FastAPI - BFF)
   mlops-service:
+    init: true
     build:
       context: ../backend/mlops-service
       dockerfile: Dockerfile
@@ -577,6 +586,7 @@ services:
 
   # Alert Service (Java Spring Boot)
   alert-service:
+    init: true
     build:
       context: ../backend/alert-service
       dockerfile: Dockerfile
@@ -594,6 +604,35 @@ services:
         condition: service_healthy
       redpanda:
         condition: service_started
+
+  # AI Service (Python FastAPI - AI Control Room)
+  ai-service:
+    init: true
+    build:
+      context: ../backend/ai-service
+      dockerfile: Dockerfile
+    container_name: vigilant-ai-service
+    ports:
+      - "8107:8107"
+    env_file:
+      - ../backend/ai-service/.env
+    environment:
+      - PORT=8107
+      - FEATURE_SERVICE_URL=http://feature-service:8102
+      - AUDIT_SERVICE_URL=http://audit-service:8103
+      - GRAPH_SERVICE_URL=http://graph-service:8085
+    depends_on:
+      postgres-orchestrator:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      neo4j:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8107/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
 volumes:
   pg_auth_data:

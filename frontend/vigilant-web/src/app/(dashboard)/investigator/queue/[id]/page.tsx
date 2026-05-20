@@ -8,6 +8,7 @@ import { useTransactionDetail } from "@/features/investigator/hooks/useTransacti
 import { TransactionContext } from "@/features/investigator/components/TransactionContext";
 import { FraudRingGraph } from "@/features/investigator/components/FraudRingGraph";
 import { ActionPanel } from "@/features/investigator/components/ActionPanel";
+import { AnalyzeAiButton } from "@/features/investigator/components/AnalyzeAiButton";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -119,11 +120,12 @@ export default function TransactionDetailPage({ params }: PageProps) {
                 </div>
              </div>
 
-             <div className="rounded-[2rem] bg-gradient-to-br from-[#5B4BFF]/10 to-[#22D3EE]/10 border border-[#5B4BFF]/20 p-8 space-y-4">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-white">AI Verdict</h4>
-                <p className="text-sm font-medium text-zinc-400 leading-relaxed">
-                   Machine Learning model <span className="text-[#5B4BFF] font-bold italic">VIGILANT-MLE-01</span> has calculated a <span className="text-white font-bold">{data.riskScore}%</span> probability of account takeover.
-                </p>
+             <div className="space-y-4">
+                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 pl-4">Cognitive AI Agent</h4>
+                <AnalyzeAiButton 
+                   transactionId={id} 
+                   investigatorId="INVESTIGATOR_DEFAULT_SESSION"
+                />
              </div>
           </div>
         </div>

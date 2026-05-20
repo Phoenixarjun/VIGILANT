@@ -4,6 +4,7 @@ import { useDriftStatus, useDriftHistory } from "@/features/ml-engineer/hooks/us
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/features/ml-engineer/components/StatusBadge";
 import { DriftHistoryGrid } from "@/features/ml-engineer/components/DriftHistoryGrid";
+import { DriftExplanationPanel } from "@/features/ml-engineer/components/DriftExplanationPanel";
 import { Brain, AlertTriangle, CheckCircle2, ShieldCheck, Activity, Search, RefreshCw, LayoutGrid, History } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useRouter } from "next/navigation";
@@ -117,26 +118,14 @@ export default function DriftMonitorPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-center space-y-8">
-                <div className="space-y-4">
-                  <h4 className="text-xs font-black text-[var(--text-primary)] uppercase tracking-[0.2em] flex items-center gap-3">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#22D3EE]" />
-                    Analytic Insight
-                  </h4>
-                  <p className="text-lg font-medium text-[var(--text-secondary)] leading-relaxed italic">
-                    The model remains statistically stable. The current PSI of <span className="text-white font-bold">{drift?.psi_score.toFixed(3)}</span> is well below the 0.200 intervention threshold. Input feature distributions for "DeviceID" and "IP_Velocity" show zero variance from baseline.
-                  </p>
-                </div>
-
-                <div className="rounded-[1.5rem] border border-[#F4A261]/20 bg-[#F4A261]/5 p-6 flex gap-4">
-                  <AlertTriangle className="h-6 w-6 text-[#F4A261] shrink-0" />
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-black text-[#F4A261] uppercase tracking-[0.3em]">Retraining Protocol</p>
-                    <p className="text-sm font-medium text-[var(--text-secondary)]">
-                      Automatic shadow deployment of <span className="text-white font-bold italic underline decoration-[#F4A261]/30">V2-CANDIDATE</span> will trigger if PSI crosses 0.150 for 120 consecutive minutes.
-                    </p>
-                  </div>
-                </div>
+              <div className="flex flex-col justify-center space-y-6">
+                <DriftExplanationPanel 
+                  psiScore={drift?.psi_score || 0.12}
+                  ksScore={0.04}
+                  driftingFeatures={["DeviceID", "IP_Velocity"]}
+                  modelName="Production-Main-V1"
+                  mleId={user?.id || "mle_default"}
+                />
               </div>
             </CardContent>
           </Card>

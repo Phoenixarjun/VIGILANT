@@ -57,7 +57,7 @@ export default function LoginPage() {
         } else if (user?.role === 'MLE') {
           router.push('/mle');
         } else if (user?.role === 'OPS') {
-          router.push('/ops');
+          router.push('/platform');
         } else {
           router.push('/');
         }

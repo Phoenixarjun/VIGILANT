@@ -40,6 +40,7 @@ const Sidebar = ({ role: propsRole }: SidebarProps) => {
   const adminLinks = [
     { href: "/admin/users", label: "User Management", icon: Users },
     { href: "/admin/simulator", label: "Chaos Simulator", icon: PlaySquare },
+    { href: "/admin/ai-control", label: "AI Control Room", icon: Brain },
   ];
 
   const mleLinks = [

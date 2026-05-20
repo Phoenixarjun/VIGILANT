@@ -7,16 +7,14 @@ spring:
   
   cloud:
     gateway:
-      server:
-        webflux:
-          httpclient:
-            connect-timeout: 2000
-            response-timeout: 5000
-            pool:
-              type: elastic
-              max-idle-timeout: 30000
-              max-active-timeout: 5000
-          routes:
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 5000
+        pool:
+          type: elastic
+          max-idle-timeout: 30000
+          max-active-timeout: 5000
+      routes:
             - id: auth-service
               uri: ${AUTH_SERVICE_URL:http://user-auth-service:8101}
               predicates:
@@ -90,22 +88,6 @@ spring:
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
             
-            - id: feedback-service
-              uri: ${FEEDBACK_SERVICE_URL:http://feedback-service:8085}
-              predicates:
-                - Path=/api/v1/feedback/**
-              metadata:
-                response-timeout: 5000
-                connect-timeout: 2000
-              filters:
-                - name: RequestRateLimiter
-                  args:
-                    redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:50}
-                    redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST_CAPACITY:100}
-                    redis-rate-limiter.requestedTokens: 1
-                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
-                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
-
             - id: graph-service
               uri: ${GRAPH_SERVICE_URL:http://graph-service:8085}
               predicates:
@@ -122,22 +104,6 @@ spring:
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
             
-            - id: stream-aggregator
-              uri: ${STREAM_AGGREGATOR_URL:http://stream-aggregator:8086}
-              predicates:
-                - Path=/api/v1/streams/**
-              metadata:
-                response-timeout: 5000
-                connect-timeout: 2000
-              filters:
-                - name: RequestRateLimiter
-                  args:
-                    redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:50}
-                    redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST_CAPACITY:100}
-                    redis-rate-limiter.requestedTokens: 1
-                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
-                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
-
             - id: ingestion-service
               uri: ${INGESTION_SERVICE_URL:http://ingestion-service:8087}
               predicates:
@@ -188,48 +154,70 @@ spring:
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
 
-          default-filters:
-            - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
-            - name: RequestSize
-              args:
-                maxSize: 10MB
-          
-          globalcors:
-            cors-configurations:
-              '[/**]':
-                allowedOriginPatterns:
-                  - "http://localhost:*"
-                  - "https://*.vigilant.example.com"
-                  - "https://vigilant.example.com"
-                allowedMethods:
-                  - GET
-                  - POST
-                  - PUT
-                  - DELETE
-                  - PATCH
-                  - OPTIONS
-                  - HEAD
-                allowedHeaders:
-                  - Accept
-                  - Authorization
-                  - Content-Type
-                  - X-Requested-With
-                  - X-User-Id
-                  - X-Tenant-Id
-                  - X-API-Key
-                  - X-Request-Id
-                  - X-Correlation-Id
-                  - X-Investigator-Id
-                  - Cache-Control
-                  - Pragma
-                exposedHeaders:
-                  - X-Request-Id
-                  - X-RateLimit-Remaining
-                  - X-RateLimit-Reset
-                  - X-RateLimit-Limit
-                  - X-Gateway-Version
-                allowCredentials: true
-                maxAge: 3600
+            - id: ai-service-admin
+              uri: ${AI_SERVICE_URL:http://ai-service:8107}
+              predicates:
+                - Path=/api/v1/admin/ai-providers/**
+              metadata:
+                response-timeout: 5000
+                connect-timeout: 2000
+              filters:
+                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
+                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
+
+            - id: ai-service-client
+              uri: ${AI_SERVICE_URL:http://ai-service:8107}
+              predicates:
+                - Path=/api/v1/ai/**
+              metadata:
+                response-timeout: 45000
+                connect-timeout: 5000
+              filters:
+                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
+                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
+
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+        - name: RequestSize
+          args:
+            maxSize: 10MB
+      
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns:
+              - "http://localhost:*"
+              - "https://*.vigilant.example.com"
+              - "https://vigilant.example.com"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS
+              - HEAD
+            allowedHeaders:
+              - Accept
+              - Authorization
+              - Content-Type
+              - X-Requested-With
+              - X-User-Id
+              - X-Tenant-Id
+              - X-API-Key
+              - X-Request-Id
+              - X-Correlation-Id
+              - X-Investigator-Id
+              - Cache-Control
+              - Pragma
+            exposedHeaders:
+              - X-Request-Id
+              - X-RateLimit-Remaining
+              - X-RateLimit-Reset
+              - X-RateLimit-Limit
+              - X-Gateway-Version
+            allowCredentials: true
+            maxAge: 3600
    
   data:
     redis:
