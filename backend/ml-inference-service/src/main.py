@@ -5,6 +5,8 @@ from src.core.config import settings
 from src.core.registry import registry
 import logging
 
+from prometheus_fastapi_instrumentator import Instrumentator
+
 logging.basicConfig(level=settings.LOG_LEVEL)
 
 @asynccontextmanager
@@ -20,6 +22,9 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+# Instrument and Expose Prometheus Metrics
+Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
 app.include_router(router, prefix="/v1")
 

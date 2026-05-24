@@ -1,5 +1,5 @@
-fastapi==0.104.1
-uvicorn==0.24.0
+fastapi>=0.115.0
+uvicorn>=0.30.0
 pydantic==2.5.2
 pydantic-settings==2.1.0
 onnxruntime>=1.18.0
@@ -7,3 +7,4 @@ numpy==1.26.2
 python-dotenv==1.0.0
 redis>=5.0.1
 pytest>=7.0.0
+prometheus-fastapi-instrumentator>=7.0.0

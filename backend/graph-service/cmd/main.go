@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/vigilant/graph-service/internal/config"
 	"github.com/vigilant/graph-service/internal/consumer"
 	"github.com/vigilant/graph-service/internal/graph"
@@ -38,6 +39,7 @@ func main() {
 
 	// Start HTTP Server for Graph API
 	mux := http.NewServeMux()
+	mux.Handle("GET /metrics", promhttp.Handler())
 	mux.HandleFunc("GET /api/v1/graph/user/{id}", func(w http.ResponseWriter, r *http.Request) {
 		userID := r.PathValue("id")
 		if userID == "" {

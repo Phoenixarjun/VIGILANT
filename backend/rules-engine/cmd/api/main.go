@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"os/signal"
 	"syscall"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/vigilant/rules-engine/internal/config"
 	"github.com/vigilant/rules-engine/internal/engine"
 	"github.com/vigilant/rules-engine/internal/handlers"
@@ -53,6 +55,16 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	// Start background HTTP metrics server on port 8091
+	go func() {
+		mux := http.NewServeMux()
+		mux.Handle("/metrics", promhttp.Handler())
+		log.Println("main: Rules Engine metrics server starting on :8091")
+		if err := http.ListenAndServe(":8091", mux); err != nil {
+			log.Printf("main: metrics server failed: %v", err)
+		}
+	}()
 
 	go cache.StartPubSub(ctx, cfg.RedisURL, cfg.RedisChan, repo)
 

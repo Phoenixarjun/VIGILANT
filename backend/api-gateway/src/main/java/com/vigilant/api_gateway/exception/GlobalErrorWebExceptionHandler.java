@@ -34,20 +34,20 @@ public class GlobalErrorWebExceptionHandler {
             String message = "An unexpected error occurred";
             String path = request.getPath().value();
 
-            if (ex instanceof org.springframework.web.server.ResponseStatusException responseStatusException) {
-                status = HttpStatus.valueOf(responseStatusException.getStatusCode().value());
-                message = responseStatusException.getReason() != null 
-                    ? responseStatusException.getReason() 
-                    : status.getReasonPhrase();
+            if (ex instanceof org.springframework.cloud.gateway.support.NotFoundException) {
+                status = HttpStatus.NOT_FOUND;
+                message = "Resource not found";
             } else if (ex instanceof WebExchangeBindException bindException) {
                 status = HttpStatus.BAD_REQUEST;
                 message = "Validation failed: " + bindException.getBindingResult().getFieldErrors()
                     .stream()
                     .map(fieldError -> fieldError.getField() + " " + fieldError.getDefaultMessage())
                     .collect(Collectors.joining(", "));
-            } else if (ex instanceof org.springframework.cloud.gateway.support.NotFoundException) {
-                status = HttpStatus.NOT_FOUND;
-                message = "Resource not found";
+            } else if (ex instanceof org.springframework.web.server.ResponseStatusException responseStatusException) {
+                status = HttpStatus.valueOf(responseStatusException.getStatusCode().value());
+                message = responseStatusException.getReason() != null 
+                    ? responseStatusException.getReason() 
+                    : status.getReasonPhrase();
             } else if (ex instanceof ConnectException) {
                 status = HttpStatus.SERVICE_UNAVAILABLE;
                 message = "Backend service is unavailable";

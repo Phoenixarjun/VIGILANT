@@ -1,23 +1,27 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/vigilant/ingestion-service/internal/domain"
-	"github.com/vigilant/ingestion-service/internal/infrastructure/kafka"
 	"github.com/vigilant/ingestion-service/internal/usecase"
 )
 
+type EventProducer interface {
+	ProduceEvent(ctx context.Context, event *domain.TransactionEvent) error
+}
+
 // Handler handles HTTP requests for ingestion
 type Handler struct {
-	producer *kafka.Producer
+	producer EventProducer
 	usecase  *usecase.IngestionUsecase
 }
 
 // NewHandler initializes a new HTTP handler
-func NewHandler(producer *kafka.Producer, uc *usecase.IngestionUsecase) *Handler {
+func NewHandler(producer EventProducer, uc *usecase.IngestionUsecase) *Handler {
 	return &Handler{
 		producer: producer,
 		usecase:  uc,

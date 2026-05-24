@@ -19,10 +19,28 @@ import (
 	"github.com/vigilant/risk-orchestrator/internal/infrastructure/kafka"
 	"github.com/vigilant/risk-orchestrator/internal/orchestrator"
 	"github.com/vigilant/risk-orchestrator/internal/repository"
+	"github.com/vigilant/risk-orchestrator/internal/telemetry"
 )
 
 func main() {
 	slog.Info("starting risk-orchestrator service (event-driven saga coordinator)")
+
+	// Initialize OpenTelemetry tracer
+	zipkinURL := getEnv("ZIPKIN_URL", "")
+	if zipkinURL != "" {
+		tp, err := telemetry.InitZipkinTracer("risk-orchestrator", zipkinURL)
+		if err != nil {
+			slog.Error("failed to initialize telemetry tracer", "error", err)
+		} else if tp != nil {
+			defer func() {
+				if err := tp.Shutdown(context.Background()); err != nil {
+					slog.Error("failed to shut down tracer provider", "error", err)
+				}
+			}()
+		}
+	} else {
+		slog.Warn("ZIPKIN_URL is not set, skipping OpenTelemetry tracer initialization")
+	}
 
 	featureURL := getEnv("FEATURE_SERVICE_URL", "http://feature-service:8102")
 	velocityAddr := getEnv("VELOCITY_SERVICE_ADDR", "velocity-service:50052")
