@@ -15,7 +15,10 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: "health,prometheus"
+  metrics:
+    tags:
+      application: ${spring.application.name}
   endpoint:
     health:
       show-details: when-authorized

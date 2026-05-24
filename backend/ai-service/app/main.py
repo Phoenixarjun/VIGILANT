@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.endpoints.admin import router as admin_router
@@ -9,12 +10,42 @@ from app.infrastructure.database import engine, Base
 # Import models to register them with Base.metadata before create_all
 from app.models.domain import AIProviderConfig, AIAnalytics
 import uvicorn
+from prometheus_fastapi_instrumentator import Instrumentator
+
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
 app = FastAPI(
     title="VIGILANT AI Service",
     description="AI Control Room - Secure LLM Provider Management & Analytics",
     version="1.0.0",
 )
+
+# OpenTelemetry Instrumentation
+zipkin_url = os.getenv("ZIPKIN_URL")
+if zipkin_url:
+    try:
+        from opentelemetry.exporter.zipkin.json import ZipkinExporter
+        
+        resource = Resource(attributes={"service.name": "ai-service"})
+        provider = TracerProvider(resource=resource)
+        
+        # Configure Zipkin Exporter pointing to Zipkin service
+        zipkin_exporter = ZipkinExporter(endpoint=zipkin_url)
+        processor = BatchSpanProcessor(zipkin_exporter)
+        provider.add_span_processor(processor)
+        
+        trace.set_tracer_provider(provider)
+        FastAPIInstrumentor.instrument_app(app)
+        print(f"OpenTelemetry successfully instrumented with Zipkin exporter pointing to {zipkin_url}")
+    except Exception as e:
+        print(f"Warning: Failed to initialize OpenTelemetry instrumentation: {e}")
+else:
+    print("Warning: ZIPKIN_URL not configured. OpenTelemetry tracing is disabled.")
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -30,6 +61,8 @@ app.include_router(investigator_router, prefix="/api/v1/ai", tags=["Investigator
 app.include_router(mle_router, prefix="/api/v1/ai", tags=["ML Engineer"])
 app.include_router(ops_router, prefix="/api/v1/ai", tags=["Platform OPS"])
 
+# Expose Prometheus Metrics
+Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
 @app.on_event("startup")
 def on_startup():

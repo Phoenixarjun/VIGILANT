@@ -122,7 +122,7 @@ export function DlqTable({ events }: DlqTableProps) {
                   </tr>
                   {expandedRows[event.id] && (
                     <tr className="bg-[var(--bg-surface)]/20">
-                      <td colSpan={5} className="px-12 py-4 space-y-4">
+                      <td colSpan={5} className="px-12 py-4 space-y-4 whitespace-normal">
                         <div>
                           <div className="text-xs text-[var(--text-tertiary)] font-inter mb-2 uppercase tracking-widest font-bold">Error Trace Context</div>
                           <div className="bg-rose-500/5 border border-rose-500/10 rounded-lg p-3 text-rose-300 font-mono text-xs italic">
@@ -130,7 +130,7 @@ export function DlqTable({ events }: DlqTableProps) {
                           </div>
                         </div>
                         {aiAnalyzeEvent === event.id ? (
-                          <div className="max-w-lg">
+                          <div className="max-w-4xl">
                             <DlqAiAnalysisButton
                               eventId={event.id}
                               rawPayload={event.raw_payload}

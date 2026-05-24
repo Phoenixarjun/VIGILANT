@@ -22,7 +22,7 @@ class DummySession:
 
     def run(self, output_names, input_feed):
         # Return a mock probability array matching XGBoost output format: [[prob_class_0, prob_class_1]]
-        return [[[0.1, 0.9]]]
+        return [np.array([[0.1, 0.9]], dtype=np.float32)]
 
 @pytest.fixture
 def mock_ort_session():
@@ -69,5 +69,5 @@ def test_prediction_extraction(mock_ort_session):
     score, latency = runner.predict({"f1": 1.0})
     
     # DummySession returns [[[0.1, 0.9]]], so prob of class 1 is 0.9
-    assert score == 0.9
+    assert score == pytest.approx(0.9)
     assert latency >= 0.0

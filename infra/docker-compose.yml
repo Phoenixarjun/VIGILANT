@@ -38,6 +38,7 @@ services:
   postgres-audit:
     image: postgres:16-alpine
     container_name: vigilant-db-audit
+    command: ["postgres", "-c", "wal_level=logical"]
     environment:
       POSTGRES_USER: audit_admin
       POSTGRES_PASSWORD: audit_password
@@ -349,6 +350,7 @@ services:
       - ORCHESTRATOR_REQUEST_TIMEOUT_MS=500
       - ORCHESTRATOR_FANOUT_TIMEOUT_MS=2000
       - ORCHESTRATOR_INIT_TIMEOUT_MS=30000
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
       postgres-orchestrator:
         condition: service_healthy
@@ -621,6 +623,7 @@ services:
       - FEATURE_SERVICE_URL=http://feature-service:8102
       - AUDIT_SERVICE_URL=http://audit-service:8103
       - GRAPH_SERVICE_URL=http://graph-service:8085
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
       postgres-orchestrator:
         condition: service_healthy
@@ -634,6 +637,60 @@ services:
       timeout: 10s
       retries: 3
 
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: vigilant-clickhouse
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=clickhouse_pass
+      - CLICKHOUSE_DB=default
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: vigilant-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - prometheus_data:/prometheus
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: vigilant-grafana
+    ports:
+      - "5000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_started
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: vigilant-zipkin
+    ports:
+      - "9411:9411"
+
+  analytics-service:
+    build:
+      context: ../backend/analytics-service
+      dockerfile: Dockerfile
+    container_name: vigilant-analytics-service
+    ports:
+      - "8108:8108"
+    env_file:
+      - ../backend/analytics-service/.env
+    depends_on:
+      clickhouse:
+        condition: service_started
+      api-gateway:
+        condition: service_started
+
 volumes:
   pg_auth_data:
   pg_orchestrator_data:
@@ -646,3 +703,6 @@ volumes:
   elastic_data:
   neo4j_data:
   qdrant_data:
+  clickhouse_data:
+  prometheus_data:
+  grafana_data:

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/segmentio/kafka-go"
 	"github.com/vigilant/risk-orchestrator/internal/infrastructure"
 )
@@ -31,6 +32,7 @@ func (s *OpsServer) Start(addr string) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ops/dlq", s.handleDLQ)
 	mux.HandleFunc("/ops/dlq/replay/", s.handleReplay)
+	mux.Handle("/metrics", promhttp.Handler())
 
 	handler := s.corsMiddleware(mux)
 

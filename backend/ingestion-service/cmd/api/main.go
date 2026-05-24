@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	
 	deliveryHttp "github.com/vigilant/ingestion-service/internal/delivery/http"
 	"github.com/vigilant/ingestion-service/internal/infrastructure/kafka"
@@ -57,6 +58,7 @@ func main() {
 
 	// Register Routes
 	handler.RegisterRoutes(r)
+	r.Handle("/metrics", promhttp.Handler())
 
 	// Health Check
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,9 @@
+.git
+.env
+*.exe
+*.test
+*.[568ao]
+*.so
+bin/
+dist/
+analytics-service

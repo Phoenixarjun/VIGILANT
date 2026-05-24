@@ -4,6 +4,7 @@
 CREATE TABLE IF NOT EXISTS audit_records (
     id UUID PRIMARY KEY,
     transaction_id VARCHAR(100) NOT NULL UNIQUE,
+    user_id VARCHAR(100),
     decision VARCHAR(20) NOT NULL,
     risk_score INTEGER NOT NULL,
     full_payload TEXT,

@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/vigilant/velocity-service/internal/cache"
 	"github.com/vigilant/velocity-service/internal/handlers"
 	pb "github.com/vigilant/velocity-service/proto"
@@ -40,6 +42,16 @@ func init() {
 }
 
 func main() {
+	// Start background HTTP metrics server on port 8092
+	go func() {
+		mux := http.NewServeMux()
+		mux.Handle("/metrics", promhttp.Handler())
+		fmt.Println("Velocity Service metrics server listening on :8092")
+		if err := http.ListenAndServe(":8092", mux); err != nil {
+			log.Printf("Metrics server failed: %v", err)
+		}
+	}()
+
 	valkeyURL := getEnv("VALKEY_VELOCITY_URL", "redis://localhost:6382/0")
 	velocityLimit := getEnvAsInt("VELOCITY_LIMIT", 10)
 	windowSeconds := getEnvAsInt("VELOCITY_WINDOW_SECONDS", 900)

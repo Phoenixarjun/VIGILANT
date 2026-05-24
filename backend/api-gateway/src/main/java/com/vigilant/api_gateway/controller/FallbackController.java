@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
@@ -28,6 +29,7 @@ public class FallbackController {
     private String gatewayVersion;
 
     @GetMapping("/auth")
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public Mono<Map<String, Object>> authFallback() {
         log.warn("Fallback triggered for auth-service");
         return Mono.just(createFallbackResponse(
@@ -38,6 +40,7 @@ public class FallbackController {
     }
 
     @GetMapping("/users")
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public Mono<Map<String, Object>> usersFallback() {
         log.warn("Fallback triggered for user-service");
         return Mono.just(createFallbackResponse(
@@ -48,6 +51,7 @@ public class FallbackController {
     }
 
     @GetMapping("/alerts")
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public Mono<Map<String, Object>> alertsFallback() {
         log.warn("Fallback triggered for alert-service");
         return Mono.just(createFallbackResponse(
@@ -58,6 +62,7 @@ public class FallbackController {
     }
 
     @GetMapping("/audit")
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public Mono<Map<String, Object>> auditFallback() {
         log.warn("Fallback triggered for audit-service");
         return Mono.just(createFallbackResponse(
@@ -68,6 +73,7 @@ public class FallbackController {
     }
 
     @GetMapping("/feedback")
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public Mono<Map<String, Object>> feedbackFallback() {
         log.warn("Fallback triggered for feedback-service");
         return Mono.just(createFallbackResponse(
@@ -78,6 +84,7 @@ public class FallbackController {
     }
 
     @GetMapping("/streams")
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public Mono<Map<String, Object>> streamsFallback() {
         log.warn("Fallback triggered for stream-aggregator");
         return Mono.just(createFallbackResponse(
@@ -88,6 +95,7 @@ public class FallbackController {
     }
 
     @GetMapping
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public Mono<Map<String, Object>> fallback() {
         log.warn("Generic fallback triggered");
         return Mono.just(createFallbackResponse(
