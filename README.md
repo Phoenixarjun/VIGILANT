@@ -61,6 +61,8 @@ Traditional fraud detection engines rely on rigid, static threshold rules that a
 
 ## 🏗️ Architecture
 
+<img width="7356" height="2314" alt="image" src="https://github.com/user-attachments/assets/42b37be4-036d-4763-a7e6-549787f57ca3" />
+
 VIGILANT segregates transaction processing into two clean, optimized logical boundaries:
 1. **The Hot Path (Synchronous, Sub-100ms SLA):** Real-time evaluations using low-latency Go services, Redis/Valkey caches, and dynamic ONNX runtime model predictions.
 2. **The Cold Path (Asynchronous Hydration):** PostgreSQL Outbox events fanned out via Debezium CDC and Redpanda (Kafka) to index audit logs, compute drift, update aggregate metrics, and feed graph databases.
