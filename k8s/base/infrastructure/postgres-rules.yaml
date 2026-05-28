@@ -1,0 +1,131 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-rules-seed
+  labels:
+    app: postgres-rules
+data:
+  seed.sql: |
+    -- VIGILANT Rules Engine — Seed Data
+    -- Create table if it doesn't exist (since this runs before GORM AutoMigrate)
+    CREATE TABLE IF NOT EXISTS rules (
+        id VARCHAR(50) PRIMARY KEY,
+        tenant_id VARCHAR(100) NOT NULL DEFAULT 'global',
+        name VARCHAR(255) NOT NULL,
+        category VARCHAR(100) NOT NULL,
+        condition_json TEXT NOT NULL,
+        score_modifier INTEGER NOT NULL DEFAULT 0,
+        action INTEGER NOT NULL DEFAULT 0,
+        is_active BOOLEAN NOT NULL DEFAULT true,
+        description TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_rules_tenant_id ON rules(tenant_id);
+
+    INSERT INTO rules (id, tenant_id, name, category, condition_json, score_modifier, action, is_active, description)
+    VALUES
+      ('VEL-001', 'global', 'High Value Transaction', 'velocity',
+       '{"field":"amount","operator":"gt","value":10000}', 50, 3, true,
+       'Transaction exceeds $10,000 - immediate BLOCK'),
+
+      ('VEL-002', 'global', 'Velocity Burst', 'velocity',
+       '{"field":"transaction_count_24h","operator":"gt","value":10}', 25, 1, true,
+       'More than 10 transactions in 24 hours'),
+
+      ('ACC-001', 'global', 'New Account', 'account',
+       '{"field":"account_age_days","operator":"lt","value":7}', 50, 2, true,
+       'Account less than 7 days old'),
+
+      ('RISK-001', 'global', 'High Chargeback Rate', 'risk',
+       '{"field":"historical_chargeback_rate","operator":"gt","value":0.1}', 100, 3, true,
+       'Chargeback rate > 10% - CRITICAL'),
+
+      ('RISK-002', 'global', 'New Profile Spike', 'risk',
+       '{"field":"is_new_profile","operator":"eq","value":true}', 10, 0, true,
+       'First transaction for new profile');
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-rules-credentials
+  labels:
+    app: postgres-rules
+type: Opaque
+stringData:
+  POSTGRES_USER: rules_admin
+  POSTGRES_PASSWORD: rules_password
+  POSTGRES_DB: rules_db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-rules
+  labels:
+    app: postgres-rules
+spec:
+  type: ClusterIP
+  ports:
+    - name: tcp-5432
+      port: 5432
+      targetPort: 5432
+  selector:
+    app: postgres-rules
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-rules
+  labels:
+    app: postgres-rules
+spec:
+  serviceName: postgres-rules
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-rules
+  template:
+    metadata:
+      labels:
+        app: postgres-rules
+    spec:
+      containers:
+        - name: postgres-rules
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: postgres-rules-credentials
+          ports:
+            - containerPort: 5432
+              name: postgres
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "rules_admin", "-d", "rules_db"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "rules_admin", "-d", "rules_db"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: pg-rules-data
+              mountPath: /var/lib/postgresql/data
+            - name: seed-sql-vol
+              mountPath: /docker-entrypoint-initdb.d/seed.sql
+              subPath: seed.sql
+      volumes:
+        - name: seed-sql-vol
+          configMap:
+            name: postgres-rules-seed
+            items:
+              - key: seed.sql
+                path: seed.sql
+  volumeClaimTemplates:
+    - metadata:
+        name: pg-rules-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 1Gi

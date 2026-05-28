@@ -1,0 +1,13 @@
+schema_version: 1
+id: DOM-B3C3
+name: Hot Path Domain
+summary: Real-time synchronous transaction scoring path processing risk assessments in under 100ms.
+type: domain
+purpose: |
+  Provides the ultra-low-latency pipeline for scoring transactions in real-time,
+  coordinating fan-out to feature retrieval, velocity checks, rule evaluation,
+  and ML inference before returning a risk decision.
+ownership: Platform Team
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

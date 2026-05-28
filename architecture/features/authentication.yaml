@@ -1,0 +1,30 @@
+type: feature
+schema_version: 1
+id: FEAT-AUTHENTICATION
+name: Authentication Feature
+summary: Manages user login, JWT token generation, and secure session management for investigators.
+description: Coordinates user login, JWT generation, and secure session management across frontend and backend interfaces.
+purpose: |
+  Ensures secure credentials validation and cryptographically signed session tokens
+  across frontend and backend interfaces, backed by the admin-provisioned IAM system.
+domains:
+  - DOM-377D
+  - DOM-D44F
+components:
+  - COMP-LOGIN
+  - COMP-AUTH-SERVICE
+  - COMP-0ECB
+  - COMP-CC99
+status:
+  lifecycle: active
+  implementation: complete
+  reliability: reliable
+  observability: complete
+  risk: low
+capabilities:
+  - validates login credentials and issues JWT session tokens
+  - enforces tenant-scoped authorization and role-based access
+  - supports token refresh and session revocation
+created_at: '2026-05-27T00:00:00Z'
+updated_at: '2026-05-27T00:00:00Z'
+last_modified_by: developer

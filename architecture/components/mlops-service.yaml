@@ -1,0 +1,28 @@
+schema_version: 1
+id: COMP-116B
+name: MLOps Service
+summary: FastAPI BFF for model health monitoring, dashboarding, and retraining triggers.
+type: component
+domain: DOM-1B88
+purpose: |
+  Provides a backend-for-frontend (BFF) API for the MLOps dashboard,
+  surfacing model health metrics, champion/challenger status, drift detection,
+  and manual retraining trigger endpoints for the ML Service.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - surfaces model health metrics (accuracy, precision, recall, drift)
+  - displays champion vs challenger model comparison
+  - triggers on-demand retraining via ML Service
+  - exposes model registry with version history per tenant
+responsibilities:
+  - ML model operations and observability
+  - retraining lifecycle management
+knowledge_links:
+  - type: design
+    path: ../docs/phase16-mlops-service.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

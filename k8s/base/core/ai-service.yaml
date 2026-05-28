@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-service
+  labels:
+    app: ai-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8107
+      targetPort: 8107
+  selector:
+    app: ai-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-service
+  labels:
+    app: ai-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-service
+  template:
+    metadata:
+      labels:
+        app: ai-service
+    spec:
+      containers:
+        - name: ai-service
+          image: infra-ai-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8107
+              name: http
+          env:
+            - name: PORT
+              value: "8107"
+            - name: FEATURE_SERVICE_URL
+              value: "http://feature-service:8102"
+            - name: AUDIT_SERVICE_URL
+              value: "http://audit-service:8103"
+            - name: GRAPH_SERVICE_URL
+              value: "http://graph-service:8085"
+            - name: ZIPKIN_URL
+              value: "http://zipkin:9411/api/v2/spans"
+            - name: DB_URL
+              value: "postgresql://saga_admin:saga_password@postgres-orchestrator:5432/saga_db?sslmode=disable"
+            - name: FERNET_ENCRYPTION_KEY
+              value: "5QMQN7WDh3QCSeKMRtmHWqMDL4eyrBWGTuXIw1xKCz8="
+            - name: LANGFUSE_SECRET_KEY
+              value: "sk-lf-85536cff-bd96-4592-a6f7-9b0145b8c892"
+            - name: LANGFUSE_PUBLIC_KEY
+              value: "pk-lf-a4720961-92cc-489e-b8f7-40b8216ed10b"
+            - name: LANGFUSE_BASE_URL
+              value: "https://us.cloud.langfuse.com"
+            - name: LANGFUSE_HOST
+              value: "https://us.cloud.langfuse.com"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8107
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8107
+            initialDelaySeconds: 20
+            periodSeconds: 10

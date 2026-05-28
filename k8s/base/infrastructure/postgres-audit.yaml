@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-audit-credentials
+  labels:
+    app: postgres-audit
+type: Opaque
+stringData:
+  POSTGRES_USER: audit_admin
+  POSTGRES_PASSWORD: audit_password
+  POSTGRES_DB: audit_db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-audit
+  labels:
+    app: postgres-audit
+spec:
+  type: ClusterIP
+  ports:
+    - name: tcp-5432
+      port: 5432
+      targetPort: 5432
+  selector:
+    app: postgres-audit
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-audit
+  labels:
+    app: postgres-audit
+spec:
+  serviceName: postgres-audit
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-audit
+  template:
+    metadata:
+      labels:
+        app: postgres-audit
+    spec:
+      containers:
+        - name: postgres-audit
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          args: ["-c", "wal_level=logical"]
+          envFrom:
+            - secretRef:
+                name: postgres-audit-credentials
+          ports:
+            - containerPort: 5432
+              name: postgres
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "audit_admin", "-d", "audit_db"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "audit_admin", "-d", "audit_db"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: pg-audit-data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: pg-audit-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 1Gi

@@ -1,0 +1,31 @@
+schema_version: 1
+id: COMP-B808
+name: Alert Service
+summary: Real-time investigator alert inbox with WebSocket push and status lifecycle management.
+type: component
+domain: DOM-1B88
+purpose: |
+  Monitors CDC events for high-risk transactions and pushes real-time alerts
+  to investigator inboxes via WebSocket. Supports alert lifecycle management
+  (open, investigating, resolved, dismissed) with full audit trail.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - generates fraud alerts from CDC transaction events based on risk thresholds
+  - pushes real-time notifications to investigators via WebSocket
+  - manages alert lifecycle with status transitions and timestamps
+  - supports alert assignment, prioritization, and filtering
+  - provides REST API for alert query and management
+responsibilities:
+  - real-time alert generation and notification
+  - investigator inbox management
+knowledge_links:
+  - type: design
+    path: ../docs/phase17-alert-service.md
+  - type: design
+    path: ../docs/phase_17_alert_audit_services.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

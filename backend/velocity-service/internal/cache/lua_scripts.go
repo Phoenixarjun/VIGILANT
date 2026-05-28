@@ -15,7 +15,7 @@ redis.call('ZREMRANGEBYSCORE', key, '-inf', threshold)
 
 local current = redis.call('ZCARD', key)
 if current >= limit then
-    return {0, current, 0}
+    return {0, current, "0"}
 end
 
 local member = now .. ':' .. amount .. ':' .. tx_id
@@ -31,7 +31,7 @@ for i = 1, #members do
         local amt_str = string.sub(m, start + 1)
         local end_pos = string.find(amt_str, ':')
         if end_pos then
-            amt_str = string.sub(amt_str, end_pos + 1)
+            amt_str = string.sub(amt_str, 1, end_pos - 1)
         end
         local amt = tonumber(amt_str)
         if amt then
@@ -40,6 +40,6 @@ for i = 1, #members do
     end
 end
 
-return {1, current + 1, total_spend}
+return {1, current + 1, tostring(total_spend)}
 `
 )

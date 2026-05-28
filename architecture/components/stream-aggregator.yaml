@@ -1,0 +1,28 @@
+schema_version: 1
+id: COMP-9EAC
+name: Stream Aggregator
+summary: CDC event consumer that updates real-time velocity counters in Redis from committed transactions.
+type: component
+domain: DOM-1B88
+purpose: |
+  Consumes CDC transaction events from Redpanda and updates sliding window
+  velocity counters in Redis. This ensures velocity metrics reflect committed
+  transactions even if the hot path velocity service only tracks attempted ones.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - consumes CDC events from Redpanda Kafka topic
+  - updates Redis sorted sets and counters for accurate velocity metrics
+  - backfills velocity windows to correct for hot path provisional counts
+  - supports idempotent event processing with exactly-once semantics
+responsibilities:
+  - cold path velocity counter hydration
+  - idempotent event consumption and processing
+knowledge_links:
+  - type: design
+    path: ../docs/phase11-stream-aggregator.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

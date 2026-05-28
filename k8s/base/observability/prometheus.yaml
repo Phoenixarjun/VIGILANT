@@ -1,0 +1,151 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  labels:
+    app: prometheus
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+
+    scrape_configs:
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+
+      # Java Services (Spring Boot Actuator)
+      - job_name: 'api-gateway'
+        metrics_path: '/actuator/prometheus'
+        static_configs:
+          - targets: ['api-gateway:8081']
+
+      - job_name: 'alert-service'
+        metrics_path: '/actuator/prometheus'
+        static_configs:
+          - targets: ['alert-service:8083']
+
+      - job_name: 'audit-service'
+        metrics_path: '/actuator/prometheus'
+        static_configs:
+          - targets: ['audit-service:8103']
+
+      - job_name: 'feedback-service'
+        metrics_path: '/actuator/prometheus'
+        static_configs:
+          - targets: ['feedback-service:8105']
+
+      - job_name: 'stream-aggregator'
+        metrics_path: '/actuator/prometheus'
+        static_configs:
+          - targets: ['stream-aggregator:8104']
+
+      - job_name: 'user-auth-service'
+        metrics_path: '/actuator/prometheus'
+        static_configs:
+          - targets: ['user-auth-service:8101']
+
+      # Go Services
+      - job_name: 'analytics-service'
+        static_configs:
+          - targets: ['analytics-service:8108']
+
+      - job_name: 'graph-service'
+        static_configs:
+          - targets: ['graph-service:8085']
+
+      - job_name: 'ingestion-service'
+        static_configs:
+          - targets: ['ingestion-service:8087']
+
+      - job_name: 'risk-orchestrator'
+        static_configs:
+          - targets: ['risk-orchestrator:8090']
+
+      - job_name: 'rules-service'
+        static_configs:
+          - targets: ['rules-service:8091']
+
+      - job_name: 'simulation-service'
+        static_configs:
+          - targets: ['simulation-service:8082']
+
+      - job_name: 'velocity-service'
+        static_configs:
+          - targets: ['velocity-service:8092']
+
+      # Python FastAPI Services
+      - job_name: 'ai-service'
+        static_configs:
+          - targets: ['ai-service:8107']
+
+      - job_name: 'feature-service'
+        static_configs:
+          - targets: ['feature-service:8102']
+
+      - job_name: 'ml-inference-service'
+        static_configs:
+          - targets: ['ml-inference-service:8000']
+
+      - job_name: 'mlops-service'
+        static_configs:
+          - targets: ['mlops-service:8106']
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  labels:
+    app: prometheus
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 9090
+      targetPort: 9090
+  selector:
+    app: prometheus
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  labels:
+    app: prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9090
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: 9090
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: 9090
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          volumeMounts:
+            - name: config-volume
+              mountPath: /etc/prometheus/prometheus.yml
+              subPath: prometheus.yml
+      volumes:
+        - name: config-volume
+          configMap:
+            name: prometheus-config

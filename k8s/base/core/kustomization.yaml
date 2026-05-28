@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - api-gateway.yaml
+  - user-auth-service.yaml
+  - audit-service.yaml
+  - stream-aggregator.yaml
+  - feedback-service.yaml
+  - alert-service.yaml
+  - risk-orchestrator.yaml
+  - rules-service.yaml
+  - velocity-service.yaml
+  - simulation-service.yaml
+  - graph-service.yaml
+  - analytics-service.yaml
+  - ingestion-service.yaml
+  - ai-service.yaml
+  - feature-service.yaml
+  - ml-inference-service.yaml
+  - mlops-service.yaml

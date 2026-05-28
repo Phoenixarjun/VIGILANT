@@ -1,0 +1,28 @@
+schema_version: 1
+id: COMP-1A79
+name: Velocity Service
+summary: Real-time sliding window velocity counter service using Redis Lua scripts.
+type: component
+domain: DOM-B3C3
+purpose: |
+  Computes real-time velocity metrics (e.g., transaction count, total amount
+  in last N minutes) per entity using atomic Redis Lua scripts. Provides
+  critical signals for burst detection and velocity-based fraud rules.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - increments and queries sliding window counters via Redis Lua scripts
+  - supports configurable window sizes (e.g., 5min, 1hr, 24hr)
+  - returns velocity metrics per entity (user, card, IP, device, etc.)
+  - provides gRPC interface for hot path integration
+responsibilities:
+  - real-time velocity computation for fraud detection
+  - atomic counter operations in Redis
+knowledge_links:
+  - type: design
+    path: ../docs/phase5-velocity-service.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

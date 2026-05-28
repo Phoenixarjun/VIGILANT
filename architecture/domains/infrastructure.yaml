@@ -1,0 +1,13 @@
+schema_version: 1
+id: DOM-C10E
+name: Infrastructure Domain
+summary: Core data infrastructure including databases, caches, message brokers, and storage.
+type: domain
+purpose: |
+  Hosts all stateful infrastructure components that the microservices depend on:
+  PostgreSQL databases, Valkey/Redis caches, Redpanda Kafka broker, Neo4j graph DB,
+  Qdrant vector DB, Elasticsearch, ClickHouse analytics, and S3-compatible object storage.
+ownership: Infrastructure Team
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

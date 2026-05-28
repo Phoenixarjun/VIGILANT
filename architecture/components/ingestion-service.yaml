@@ -1,0 +1,28 @@
+schema_version: 1
+id: COMP-F594
+name: Ingestion Service
+summary: Data ingestion and transactional outbox management for transaction persistence.
+type: component
+domain: DOM-1B88
+purpose: |
+  Manages the transactional outbox pattern for durably persisting scored
+  transactions. Writes transaction records to PostgreSQL and relies on
+  Debezium CDC to capture changes and publish to Redpanda for cold path consumption.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - persists scored transactions via transactional outbox pattern
+  - manages outbox table with deduplication and retry logic
+  - coordinates with Debezium CDC for reliable event emission
+  - supports batch ingestion for backfill scenarios
+responsibilities:
+  - transactional outbox management
+  - durable transaction persistence
+knowledge_links:
+  - type: design
+    path: ../docs/phase9-cold-path.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: velocity-service
+  labels:
+    app: velocity-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: grpc
+      port: 50052
+      targetPort: 50052
+    - name: http-metrics
+      port: 8092
+      targetPort: 8092
+  selector:
+    app: velocity-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: velocity-service
+  labels:
+    app: velocity-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: velocity-service
+  template:
+    metadata:
+      labels:
+        app: velocity-service
+    spec:
+      containers:
+        - name: velocity-service
+          image: infra-velocity-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 50052
+              name: grpc
+            - containerPort: 8092
+              name: http-metrics
+          env:
+            - name: VALKEY_VELOCITY_URL
+              value: "redis://vigilant-valkey-velocity:6379/0"
+          readinessProbe:
+            tcpSocket:
+              port: 50052
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 50052
+            initialDelaySeconds: 15
+            periodSeconds: 10

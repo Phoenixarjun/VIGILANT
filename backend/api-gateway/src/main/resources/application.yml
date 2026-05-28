@@ -22,8 +22,8 @@ spring:
               predicates:
                 - Path=/api/v1/auth/**
               metadata:
-                response-timeout: 5000
-                connect-timeout: 2000
+                response-timeout: 10000
+                connect-timeout: 5000
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -63,8 +63,8 @@ spring:
               predicates:
                 - Path=/api/v1/alerts/**
               metadata:
-                response-timeout: 5000
-                connect-timeout: 2000
+                response-timeout: 10000
+                connect-timeout: 5000
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -79,8 +79,8 @@ spring:
               predicates:
                 - Path=/api/v1/audits/**
               metadata:
-                response-timeout: 5000
-                connect-timeout: 2000
+                response-timeout: 30000
+                connect-timeout: 10000
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -90,22 +90,6 @@ spring:
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
             
-            - id: feedback-service
-              uri: ${FEEDBACK_SERVICE_URL:http://feedback-service:8085}
-              predicates:
-                - Path=/api/v1/feedback/**
-              metadata:
-                response-timeout: 5000
-                connect-timeout: 2000
-              filters:
-                - name: RequestRateLimiter
-                  args:
-                    redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:50}
-                    redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST_CAPACITY:100}
-                    redis-rate-limiter.requestedTokens: 1
-                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
-                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
-
             - id: graph-service
               uri: ${GRAPH_SERVICE_URL:http://graph-service:8085}
               predicates:
@@ -122,22 +106,6 @@ spring:
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
             
-            - id: stream-aggregator
-              uri: ${STREAM_AGGREGATOR_URL:http://stream-aggregator:8086}
-              predicates:
-                - Path=/api/v1/streams/**
-              metadata:
-                response-timeout: 5000
-                connect-timeout: 2000
-              filters:
-                - name: RequestRateLimiter
-                  args:
-                    redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:50}
-                    redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST_CAPACITY:100}
-                    redis-rate-limiter.requestedTokens: 1
-                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
-                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
-
             - id: ingestion-service
               uri: ${INGESTION_SERVICE_URL:http://ingestion-service:8087}
               predicates:
@@ -149,7 +117,7 @@ spring:
                 - RewritePath=/api/v1/transactions(?<segment>/?.*), /api/v1/ingest$\{segment}
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
-
+    
             - id: mlops-service
               uri: ${MLOPS_SERVICE_URL:http://mlops-service:8106}
               predicates:
@@ -165,7 +133,7 @@ spring:
                     redis-rate-limiter.requestedTokens: 1
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
-
+    
             - id: simulation-service
               uri: ${SIMULATION_SERVICE_URL:http://simulation-service:8082}
               predicates:
@@ -176,7 +144,7 @@ spring:
               filters:
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
-
+    
             - id: risk-orchestrator-ops
               uri: ${RISK_ORCHESTRATOR_URL:http://risk-orchestrator:8090}
               predicates:
@@ -187,7 +155,37 @@ spring:
               filters:
                 - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
                 - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
+    
+            - id: ai-service-admin
+              uri: ${AI_SERVICE_URL:http://ai-service:8107}
+              predicates:
+                - Path=/api/v1/admin/ai-providers/**
+              metadata:
+                response-timeout: 5000
+                connect-timeout: 2000
+              filters:
+                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
+                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
+    
+            - id: ai-service-client
+              uri: ${AI_SERVICE_URL:http://ai-service:8107}
+              predicates:
+                - Path=/api/v1/ai/**
+              metadata:
+                response-timeout: 45000
+                connect-timeout: 5000
+              filters:
+                - AddRequestHeader=X-Gateway, VIGILANT-API-Gateway
+                - AddResponseHeader=X-Gateway-Version, ${gateway.version:1.0.0}
 
+            - id: alert-service-websocket
+              uri: ws://alert-service:8083
+              predicates:
+                - Path=/ws-alerts/**
+              metadata:
+                response-timeout: 60000
+                connect-timeout: 5000
+    
           default-filters:
             - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
             - name: RequestSize

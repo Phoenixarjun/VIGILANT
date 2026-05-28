@@ -1,0 +1,13 @@
+schema_version: 1
+id: DOM-377D
+name: Frontend Domain
+summary: Web-based user interfaces for transaction monitoring, investigation, and platform administration.
+type: domain
+purpose: |
+  Serves as the presentation layer for investigators and administrators,
+  providing real-time dashboards, alert management consoles, and ML model
+  health monitoring via the Next.js web application.
+ownership: Frontend Team
+created_at: '2026-05-27T00:00:00Z'
+updated_at: '2026-05-27T00:00:00Z'
+last_modified_by: developer

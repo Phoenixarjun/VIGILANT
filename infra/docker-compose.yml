@@ -12,10 +12,10 @@ services:
     volumes:
       - pg_auth_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U auth_admin -d auth_db"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U auth_admin"]
+      interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   postgres-orchestrator:
     image: postgres:16-alpine
@@ -30,14 +30,15 @@ services:
     volumes:
       - pg_orchestrator_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U saga_admin -d saga_db"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U saga_admin"]
+      interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   postgres-audit:
     image: postgres:16-alpine
     container_name: vigilant-db-audit
+    command: ["postgres", "-c", "wal_level=logical"]
     environment:
       POSTGRES_USER: audit_admin
       POSTGRES_PASSWORD: audit_password
@@ -47,23 +48,25 @@ services:
     volumes:
       - pg_audit_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U audit_admin -d audit_db"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U audit_admin"]
+      interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   # Debezium CDC
   debezium-connect:
+    init: true
     image: debezium/connect:2.4
     container_name: vigilant-debezium-connect
     ports:
-      - "8083:8083"
+      - "8183:8083"
     environment:
       - BOOTSTRAP_SERVERS=redpanda:29092
       - GROUP_ID=1
       - CONFIG_STORAGE_TOPIC=my_connect_configs
       - OFFSET_STORAGE_TOPIC=my_connect_offsets
       - STATUS_STORAGE_TOPIC=my_connect_statuses
+      - CONNECT_BOOTSTRAP_SERVERS=redpanda:29092
     depends_on:
       postgres-orchestrator:
         condition: service_started
@@ -133,6 +136,7 @@ services:
   redpanda-console:
     image: docker.redpanda.com/redpandadata/console:latest
     container_name: vigilant-redpanda-console
+    restart: on-failure
     ports:
       - "8080:8080"
     environment:
@@ -195,6 +199,7 @@ services:
       - KAFKA_BROKERS=redpanda:29092
       - KAFKA_TOPIC=transactions.raw
       - PORT=8087
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
       redpanda:
         condition: service_started
@@ -214,6 +219,7 @@ services:
       - "8102:8102"
     environment:
       - VALKEY_URL=redis://vigilant-valkey-features:6379/0
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
       valkey-features:
         condition: service_started
@@ -225,6 +231,7 @@ services:
 
   # ML Inference Service (Python FastAPI)
   ml-inference-service:
+    init: true
     build:
       context: ../backend/ml-inference-service
       dockerfile: Dockerfile
@@ -237,6 +244,7 @@ services:
       - LOG_LEVEL=INFO
       - MODEL_BASE_DIR=/app/models
       - VALKEY_URL=redis://vigilant-valkey-features:6379/0
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     volumes:
       - ../mock_s3_bucket/models:/app/models
     depends_on:
@@ -262,10 +270,10 @@ services:
       - pg_rules_data:/var/lib/postgresql/data
       - ../backend/rules-engine/seed.sql:/docker-entrypoint-initdb.d/seed.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rules_admin -d rules_db"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U rules_admin"]
+      interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   # Valkey (Redis) Cache for Rules Engine
   valkey-rules:
@@ -290,11 +298,13 @@ services:
     container_name: vigilant-rules-service
     ports:
       - "50051:50051"
+      - "8093:8091"
     environment:
       - DB_URL=postgres://rules_admin:rules_password@postgres-rules:5432/rules_db?sslmode=disable
       - REDIS_URL=redis://valkey-rules:6379/0
       - GRPC_PORT=50051
       - REDIS_RULES_CHANNEL=rules.updated
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
       postgres-rules:
         condition: service_healthy
@@ -314,8 +324,10 @@ services:
     container_name: vigilant-velocity-service
     ports:
       - "50052:50052"
+      - "8094:8092"
     environment:
       - VALKEY_VELOCITY_URL=redis://vigilant-valkey-velocity:6379/0
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
       valkey-velocity:
         condition: service_healthy
@@ -331,6 +343,7 @@ services:
       context: ../backend/risk-orchestrator
       dockerfile: Dockerfile
     container_name: vigilant-risk-orchestrator
+    restart: always
     ports:
       - "8089:8080"
       - "8090:8090"
@@ -346,6 +359,7 @@ services:
       - ORCHESTRATOR_REQUEST_TIMEOUT_MS=500
       - ORCHESTRATOR_FANOUT_TIMEOUT_MS=2000
       - ORCHESTRATOR_INIT_TIMEOUT_MS=30000
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
       postgres-orchestrator:
         condition: service_healthy
@@ -367,22 +381,37 @@ services:
 
   # API Gateway (Spring Boot)
   api-gateway:
+    init: true
     build:
       context: ../backend/api-gateway
       dockerfile: Dockerfile
     container_name: vigilant-api-gateway
     ports:
       - "8081:8081"
+    volumes:
+      - ./shared/opentelemetry-javaagent.jar:/opt/opentelemetry-javaagent.jar:ro
     environment:
       - SERVER_PORT=8081
       - SPRING_PROFILES_ACTIVE=local
       - AUTH_SERVICE_URL=http://user-auth-service:8101
-      - RISK_ORCHESTRATOR_URL=http://risk-orchestrator:8080
+      - USER_SERVICE_URL=http://user-auth-service:8101
+      - RISK_ORCHESTRATOR_URL=http://risk-orchestrator:8090
       - SIMULATION_SERVICE_URL=http://simulation-service:8082
+      - ALERT_SERVICE_URL=http://alert-service:8083
+      - AUDIT_SERVICE_URL=http://audit-service:8103
+      - INGESTION_SERVICE_URL=http://ingestion-service:8087
+      - GRAPH_SERVICE_URL=http://graph-service:8085
+      - AI_SERVICE_URL=http://ai-service:8107
+      - MLOPS_SERVICE_URL=http://mlops-service:8106
       - SPRING_DATA_REDIS_HOST=valkey-orchestrator
       - SPRING_DATA_REDIS_PORT=6379
-      - USER_SERVICE_URL=http://user-auth-service:8101
-      - MLOPS_SERVICE_URL=http://mlops-service:8106
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
+      - OTEL_TRACES_EXPORTER=zipkin
+      - OTEL_EXPORTER_ZIPKIN_ENDPOINT=http://zipkin:9411/api/v2/spans
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_SERVICE_NAME=api-gateway
+      - JAVA_TOOL_OPTIONS=-javaagent:/opt/opentelemetry-javaagent.jar
     depends_on:
       user-auth-service:
         condition: service_started
@@ -398,12 +427,15 @@ services:
 
   # User Auth Service (Java Spring Boot)
   user-auth-service:
+    init: true
     build:
       context: ../backend/user-auth-service
       dockerfile: Dockerfile
     container_name: vigilant-user-auth-service
     ports:
       - "8101:8101"
+    volumes:
+      - ./shared/opentelemetry-javaagent.jar:/opt/opentelemetry-javaagent.jar:ro
     environment:
       - SERVER_PORT=8101
       - SPRING_PROFILES_ACTIVE=local
@@ -414,6 +446,13 @@ services:
       - DB_PASSWORD=auth_password
       - SPRING_DATA_REDIS_HOST=valkey-orchestrator
       - SPRING_DATA_REDIS_PORT=6379
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
+      - OTEL_TRACES_EXPORTER=zipkin
+      - OTEL_EXPORTER_ZIPKIN_ENDPOINT=http://zipkin:9411/api/v2/spans
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_SERVICE_NAME=user-auth-service
+      - JAVA_TOOL_OPTIONS=-javaagent:/opt/opentelemetry-javaagent.jar
     depends_on:
       postgres-auth:
         condition: service_healthy
@@ -427,12 +466,15 @@ services:
 
   # Audit Service (Java Spring Boot)
   audit-service:
+    init: true
     build:
       context: ../backend/audit-service
       dockerfile: Dockerfile
     container_name: vigilant-audit-service
     ports:
       - "8103:8103"
+    volumes:
+      - ./shared/opentelemetry-javaagent.jar:/opt/opentelemetry-javaagent.jar:ro
     environment:
       - SERVER_PORT=8103
       - SPRING_PROFILES_ACTIVE=local
@@ -443,13 +485,20 @@ services:
       - DB_PASSWORD=audit_password
       - KAFKA_BOOTSTRAP_SERVERS=redpanda:29092
       - ELASTICSEARCH_URIS=http://vigilant-elasticsearch:9200
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
+      - OTEL_TRACES_EXPORTER=zipkin
+      - OTEL_EXPORTER_ZIPKIN_ENDPOINT=http://zipkin:9411/api/v2/spans
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_SERVICE_NAME=audit-service
+      - JAVA_TOOL_OPTIONS=-javaagent:/opt/opentelemetry-javaagent.jar
     depends_on:
       postgres-audit:
         condition: service_healthy
       redpanda:
         condition: service_started
       elasticsearch:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8103/actuator/health || exit 1"]
       interval: 30s
@@ -467,6 +516,7 @@ services:
     environment:
       - PORT=8082
       - API_GATEWAY_URL=http://api-gateway:8081
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
       api-gateway:
         condition: service_started
@@ -494,6 +544,7 @@ services:
       - BATCH_SIZE=100
       - POLLING_MS=250
       - SERVER_PORT=8085
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
       neo4j:
         condition: service_started
@@ -507,18 +558,28 @@ services:
 
   # Stream Aggregator (Java Spring Boot)
   stream-aggregator:
+    init: true
     build:
       context: ../backend/stream-aggregator
       dockerfile: Dockerfile
     container_name: vigilant-stream-aggregator
     ports:
       - "8104:8104"
+    volumes:
+      - ./shared/opentelemetry-javaagent.jar:/opt/opentelemetry-javaagent.jar:ro
     environment:
       - SERVER_PORT=8104
       - SPRING_PROFILES_ACTIVE=local
       - KAFKA_BOOTSTRAP_SERVERS=vigilant-redpanda:29092
       - REDIS_HOST=vigilant-valkey-velocity
       - REDIS_PORT=6379
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
+      - OTEL_TRACES_EXPORTER=zipkin
+      - OTEL_EXPORTER_ZIPKIN_ENDPOINT=http://zipkin:9411/api/v2/spans
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_SERVICE_NAME=stream-aggregator
+      - JAVA_TOOL_OPTIONS=-javaagent:/opt/opentelemetry-javaagent.jar
     depends_on:
       redpanda:
         condition: service_started
@@ -532,6 +593,7 @@ services:
 
   # Feedback Service (Java Spring Boot)
   feedback-service:
+    init: true
     build:
       context: ../backend/feedback-service
       dockerfile: Dockerfile
@@ -540,9 +602,18 @@ services:
       - "8105:8105"
     env_file:
       - ../backend/feedback-service/.env
+    volumes:
+      - ./shared/opentelemetry-javaagent.jar:/opt/opentelemetry-javaagent.jar:ro
     environment:
       - SERVER_PORT=8105
       - SPRING_KAFKA_CONSUMER_PROPERTIES_SPRING_JSON_VALUE_DEFAULT_TYPE=com.vigilant.feedback_service.domain.model.FeedbackEvent
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
+      - OTEL_TRACES_EXPORTER=zipkin
+      - OTEL_EXPORTER_ZIPKIN_ENDPOINT=http://zipkin:9411/api/v2/spans
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_SERVICE_NAME=feedback-service
+      - JAVA_TOOL_OPTIONS=-javaagent:/opt/opentelemetry-javaagent.jar
     depends_on:
       postgres-audit:
         condition: service_started
@@ -556,6 +627,7 @@ services:
 
   # MLOps Service (Python FastAPI - BFF)
   mlops-service:
+    init: true
     build:
       context: ../backend/mlops-service
       dockerfile: Dockerfile
@@ -564,6 +636,8 @@ services:
       - "8106:8106"
     env_file:
       - ../backend/mlops-service/.env
+    environment:
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     volumes:
       - ../mock_s3_bucket/models:/app/models
     depends_on:
@@ -577,22 +651,123 @@ services:
 
   # Alert Service (Java Spring Boot)
   alert-service:
+    init: true
     build:
       context: ../backend/alert-service
       dockerfile: Dockerfile
     container_name: vigilant-alert-service
     ports:
-      - "8084:8083"
+      - "8083:8083"
+    volumes:
+      - ./shared/opentelemetry-javaagent.jar:/opt/opentelemetry-javaagent.jar:ro
     environment:
       - SERVER_PORT=8083
       - DB_URL=jdbc:postgresql://postgres-orchestrator:5432/saga_db
       - DB_USERNAME=saga_admin
       - DB_PASSWORD=saga_password
       - KAFKA_BROKERS=redpanda:29092
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
+      - OTEL_TRACES_EXPORTER=zipkin
+      - OTEL_EXPORTER_ZIPKIN_ENDPOINT=http://zipkin:9411/api/v2/spans
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_SERVICE_NAME=alert-service
+      - JAVA_TOOL_OPTIONS=-javaagent:/opt/opentelemetry-javaagent.jar
     depends_on:
       postgres-orchestrator:
         condition: service_healthy
       redpanda:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8083/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # AI Service (Python FastAPI - AI Control Room)
+  ai-service:
+    init: true
+    build:
+      context: ../backend/ai-service
+      dockerfile: Dockerfile
+    container_name: vigilant-ai-service
+    ports:
+      - "8107:8107"
+    env_file:
+      - ../backend/ai-service/.env
+    environment:
+      - PORT=8107
+      - FEATURE_SERVICE_URL=http://feature-service:8102
+      - AUDIT_SERVICE_URL=http://audit-service:8103
+      - GRAPH_SERVICE_URL=http://graph-service:8085
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
+    depends_on:
+      postgres-orchestrator:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      neo4j:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8107/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: vigilant-clickhouse
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=clickhouse_pass
+      - CLICKHOUSE_DB=default
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: vigilant-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - prometheus_data:/prometheus
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: vigilant-grafana
+    ports:
+      - "5000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_started
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: vigilant-zipkin
+    ports:
+      - "9411:9411"
+
+  analytics-service:
+    build:
+      context: ../backend/analytics-service
+      dockerfile: Dockerfile
+    container_name: vigilant-analytics-service
+    ports:
+      - "8108:8108"
+    env_file:
+      - ../backend/analytics-service/.env
+    environment:
+      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
+    depends_on:
+      clickhouse:
+        condition: service_started
+      api-gateway:
         condition: service_started
 
 volumes:
@@ -607,3 +782,6 @@ volumes:
   elastic_data:
   neo4j_data:
   qdrant_data:
+  clickhouse_data:
+  prometheus_data:
+  grafana_data:

@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-service
+  labels:
+    app: alert-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8083
+      targetPort: 8083
+  selector:
+    app: alert-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-service
+  labels:
+    app: alert-service
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: alert-service
+  template:
+    metadata:
+      labels:
+        app: alert-service
+    spec:
+      containers:
+        - name: alert-service
+          image: infra-alert-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8083
+              name: http
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xms128m -Xmx384m -XX:+ExitOnOutOfMemoryError"
+            - name: SERVER_PORT
+              value: "8083"
+            - name: DB_URL
+              value: "jdbc:postgresql://postgres-orchestrator:5432/saga_db"
+            - name: DB_USERNAME
+              value: "saga_admin"
+            - name: DB_PASSWORD
+              value: "saga_password"
+            - name: KAFKA_BROKERS
+              value: "redpanda:29092"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8083
+            initialDelaySeconds: 120
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8083
+            initialDelaySeconds: 180
+            periodSeconds: 15

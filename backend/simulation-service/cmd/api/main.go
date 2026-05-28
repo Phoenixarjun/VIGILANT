@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/vigilant/simulation-service/internal/handlers"
 )
 
@@ -15,6 +16,7 @@ func main() {
 	}
 
 	router := handlers.NewRouter()
+	router.Handle("/metrics", promhttp.Handler())
 
 	log.Printf("Simulation Service starting on port %s", port)
 	if err := http.ListenAndServe(":"+port, router); err != nil {

@@ -1,0 +1,29 @@
+schema_version: 1
+id: COMP-924F
+name: ML Service
+summary: Offline model training CLI for training tenant-specific XGBoost specialist models.
+type: component
+domain: DOM-1B88
+purpose: |
+  Trains tenant-specific XGBoost models (cc, ieee, vigilant_ecommerce) using
+  curated datasets. Exports trained models to ONNX format and uploads artifacts
+  to S3-compatible storage for ML Inference Service consumption.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - trains XGBoost models per tenant with dataset-specific feature engineering
+  - exports trained models to ONNX format with feature metadata
+  - uploads model artifacts and metrics to S3-compatible storage
+  - supports hyperparameter tuning and cross-validation
+  - logs experiments to MLflow
+responsibilities:
+  - offline model training and evaluation
+  - model artifact export and registration
+knowledge_links:
+  - type: design
+    path: ../docs/phase13-ml-service.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

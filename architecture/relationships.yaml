@@ -1,0 +1,139 @@
+relationships:
+  # Frontend connections
+  - source: COMP-CC99
+    target: COMP-033F
+    type: communicates_with
+    description: "Sends authenticated API requests and receives WebSocket updates"
+
+  # Hot Path synchronous connections
+  - source: COMP-033F
+    target: COMP-0ECB
+    type: communicates_with
+    description: "Validates JWT tokens and tenant authorization"
+  - source: COMP-033F
+    target: COMP-55AE
+    type: communicates_with
+    description: "Forwards transaction scoring requests"
+  - source: COMP-033F
+    target: COMP-F594
+    type: writes_to
+    description: "Publishes scored transactions to transactional outbox in PostgreSQL"
+
+  - source: COMP-55AE
+    target: COMP-53BC
+    type: communicates_with
+    description: "Requests historical feature aggregates via gRPC"
+  - source: COMP-55AE
+    target: COMP-1A79
+    type: communicates_with
+    description: "Requests real-time velocity counters via gRPC"
+  - source: COMP-55AE
+    target: COMP-81D2
+    type: communicates_with
+    description: "Evaluates business rules via gRPC"
+  - source: COMP-55AE
+    target: COMP-612E
+    type: communicates_with
+    description: "Requests ML model prediction via gRPC"
+
+  # ML Inference dependencies
+  - source: COMP-612E
+    target: COMP-C10E
+    type: reads_from
+    description: "Reads champion model routing from Valkey"
+  - source: COMP-612E
+    target: COMP-C10E
+    type: reads_from
+    description: "Loads ONNX model artifacts from S3-compatible storage"
+
+  # Cold Path CDC event flow
+  - source: COMP-F594
+    target: COMP-C10E
+    type: writes_to
+    description: "Writes to PostgreSQL transactional outbox consumed by Debezium CDC"
+
+  # Cold Path Kafka consumers
+  - source: COMP-BB5B
+    target: COMP-C10E
+    type: consumes
+    description: "Consumes CDC transaction events from Redpanda"
+  - source: COMP-9EAC
+    target: COMP-C10E
+    type: consumes
+    description: "Consumes CDC events and updates Redis velocity counters"
+  - source: COMP-B82A
+    target: COMP-C10E
+    type: consumes
+    description: "Consumes CDC events and builds Neo4j relationship graph"
+  - source: COMP-B808
+    target: COMP-C10E
+    type: consumes
+    description: "Consumes CDC events for alert generation"
+
+  # Feedback and ML pipeline
+  - source: COMP-1289
+    target: COMP-C10E
+    type: publishes_to
+    description: "Publishes ground truth labels to Redpanda for ML retraining"
+  - source: COMP-1289
+    target: COMP-924F
+    type: triggers
+    description: "Triggers model retraining on new ground truth data"
+  - source: COMP-116B
+    target: COMP-924F
+    type: triggers
+    description: "Initiates on-demand retraining from MLOps dashboard"
+  - source: COMP-924F
+    target: COMP-C10E
+    type: writes_to
+    description: "Uploads trained model artifacts to S3-compatible storage"
+
+  # Cold Path state writes
+  - source: COMP-B82A
+    target: COMP-C10E
+    type: writes_to
+    description: "Creates and updates Neo4j graph nodes and edges"
+  - source: COMP-9EAC
+    target: COMP-C10E
+    type: writes_to
+    description: "Updates Redis velocity sorted sets and counters"
+
+  # Analytics
+  - source: COMP-A8AE
+    target: COMP-C10E
+    type: reads_from
+    description: "Queries ClickHouse for analytical aggregations"
+
+  # AI Service dependencies
+  - source: COMP-E742
+    target: COMP-C10E
+    type: consumes
+    description: "Consumes events from Redpanda for AI analysis"
+  - source: COMP-E742
+    target: COMP-BB5B
+    type: communicates_with
+    description: "Retrieves transaction context from audit trail"
+  - source: COMP-E742
+    target: COMP-B82A
+    type: communicates_with
+    description: "Retrieves entity relationship context from graph"
+
+  # Simulation
+  - source: COMP-980D
+    target: COMP-033F
+    type: communicates_with
+    description: "Submits synthetic transactions through the API Gateway"
+  - source: COMP-980D
+    target: COMP-CC99
+    type: communicates_with
+    description: "Serves simulation configuration web UI"
+
+  # Existing relationships (preserved with updated IDs)
+  - source: COMP-LOGIN
+    target: COMP-AUTH-SERVICE
+    type: communicates_with
+    description: "Sends credentials for validation and receives JWT tokens"
+  - source: COMP-AUTH-SERVICE
+    target: COMP-0ECB
+    type: depends_on
+    description: "Authentication backed by User Auth Service IAM"

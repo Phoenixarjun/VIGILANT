@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/segmentio/kafka-go"
 	"github.com/vigilant/risk-orchestrator/internal/infrastructure"
 )
@@ -31,6 +32,7 @@ func (s *OpsServer) Start(addr string) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ops/dlq", s.handleDLQ)
 	mux.HandleFunc("/ops/dlq/replay/", s.handleReplay)
+	mux.Handle("/metrics", promhttp.Handler())
 
 	handler := s.corsMiddleware(mux)
 
@@ -59,6 +61,29 @@ func (s *OpsServer) handleDLQ(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(events)
 }
 
+func sniffTenantID(payload map[string]interface{}) string {
+	if tenant, ok := payload["tenant_id"].(string); ok && tenant != "" {
+		return tenant
+	}
+	// Sniff schema based on unique fields
+	_, hasV1 := payload["V1"]
+	_, hasAmount := payload["amount"]
+	_, hasEmail := payload["email"]
+
+	if hasV1 && hasAmount && !hasEmail {
+		return "cc"
+	}
+
+	_, hasPEmailDomain := payload["P_emaildomain"]
+	_, hasTransactionAmt := payload["TransactionAmt"]
+
+	if hasPEmailDomain && hasTransactionAmt {
+		return "ieee"
+	}
+
+	return "vigilant_ecommerce"
+}
+
 func (s *OpsServer) handleReplay(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -84,8 +109,31 @@ func (s *OpsServer) handleReplay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var headers []kafka.Header
+	var payload map[string]interface{}
+	if err := json.Unmarshal([]byte(event.RawPayload), &payload); err == nil {
+		tenantID := sniffTenantID(payload)
+		headers = append(headers, kafka.Header{
+			Key:   "tenant_id",
+			Value: []byte(tenantID),
+		})
+		if txID, ok := payload["transaction_id"].(string); ok && txID != "" {
+			headers = append(headers, kafka.Header{
+				Key:   "transaction_id",
+				Value: []byte(txID),
+			})
+		}
+	} else {
+		// Fallback for raw/invalid payloads to bypass the pre-filter and get processed properly
+		headers = append(headers, kafka.Header{
+			Key:   "tenant_id",
+			Value: []byte("vigilant_ecommerce"),
+		})
+	}
+
 	msg := kafka.Message{
-		Value: []byte(event.RawPayload),
+		Value:   []byte(event.RawPayload),
+		Headers: headers,
 	}
 
 	if err := s.kafkaProd.WriteMessages(ctx, msg); err != nil {

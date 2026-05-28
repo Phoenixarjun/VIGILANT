@@ -1,0 +1,28 @@
+schema_version: 1
+id: COMP-A8AE
+name: Analytics Service
+summary: ClickHouse-powered analytical query service for transaction trends and business intelligence.
+type: component
+domain: DOM-1986
+purpose: |
+  Provides analytical query capabilities over transaction and audit data stored
+  in ClickHouse. Supports time-series trend analysis, aggregation queries, and
+  custom report generation for fraud pattern discovery and business intelligence.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - executes analytical SQL queries against ClickHouse
+  - supports time-series aggregations and trend analysis
+  - exposes REST API for dashboard and reporting tools
+  - caches frequent query results for sub-second response times
+responsibilities:
+  - analytical query processing and business intelligence
+  - ClickHouse query interface
+knowledge_links:
+  - type: design
+    path: ../docs/phase19-observability-analytics.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"
