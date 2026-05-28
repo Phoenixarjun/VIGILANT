@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: valkey-rules
+  labels:
+    app: valkey-rules
+spec:
+  type: ClusterIP
+  ports:
+    - name: valkey
+      port: 6379
+      targetPort: 6379
+  selector:
+    app: valkey-rules
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: valkey-rules
+  labels:
+    app: valkey-rules
+spec:
+  serviceName: valkey-rules
+  replicas: 1
+  selector:
+    matchLabels:
+      app: valkey-rules
+  template:
+    metadata:
+      labels:
+        app: valkey-rules
+    spec:
+      containers:
+        - name: valkey-rules
+          image: valkey/valkey:8.0-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["valkey-server", "--appendonly", "yes"]
+          ports:
+            - containerPort: 6379
+              name: valkey
+          readinessProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: valkey-rules-data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: valkey-rules-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 1Gi

@@ -1,0 +1,32 @@
+schema_version: 1
+id: FEAT-EAE4
+name: Real-Time Risk Scoring
+summary: Synchronous transaction scoring pipeline delivering risk decisions in under 100ms.
+type: feature
+domains:
+  - DOM-B3C3
+  - DOM-C10E
+components:
+  - COMP-033F
+  - COMP-53BC
+  - COMP-1A79
+  - COMP-55AE
+  - COMP-81D2
+  - COMP-612E
+purpose: |
+  Orchestrates the real-time scoring of each transaction by fanning out to
+  feature retrieval, velocity checks, rule evaluation, and ML inference,
+  then returning a consolidated risk score and decision to the caller.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - evaluates business rules for known fraud patterns via Rules Engine
+  - computes sliding window velocity counters per entity via Redis Lua scripts
+  - retrieves historical feature aggregates from Valkey cache
+  - runs ONNX-optimized XGBoost models per tenant via ML Inference Service
+  - returns unified risk score with decision reason codes
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

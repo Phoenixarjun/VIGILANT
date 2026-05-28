@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: graph-service
+  labels:
+    app: graph-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8085
+      targetPort: 8085
+  selector:
+    app: graph-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: graph-service
+  labels:
+    app: graph-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: graph-service
+  template:
+    metadata:
+      labels:
+        app: graph-service
+    spec:
+      containers:
+        - name: graph-service
+          image: infra-graph-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8085
+              name: http
+          env:
+            - name: NEO4J_URI
+              value: "bolt://neo4j:7687"
+            - name: NEO4J_USER
+              value: "neo4j"
+            - name: NEO4J_PASSWORD
+              value: "vigilant_graph"
+            - name: REDPANDA_BROKERS
+              value: "redpanda:29092"
+            - name: CONSUMER_GROUP
+              value: "graph-builder-group"
+            - name: TOPIC_NAME
+              value: "vigilant.public.outbox_events"
+            - name: BATCH_SIZE
+              value: "100"
+            - name: POLLING_MS
+              value: "250"
+            - name: SERVER_PORT
+              value: "8085"
+          readinessProbe:
+            tcpSocket:
+              port: 8085
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 8085
+            initialDelaySeconds: 15
+            periodSeconds: 10

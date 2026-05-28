@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: feature-service
+  labels:
+    app: feature-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8102
+      targetPort: 8102
+  selector:
+    app: feature-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: feature-service
+  labels:
+    app: feature-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: feature-service
+  template:
+    metadata:
+      labels:
+        app: feature-service
+    spec:
+      containers:
+        - name: feature-service
+          image: infra-feature-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8102
+              name: http
+          env:
+            - name: VALKEY_URL
+              value: "redis://vigilant-valkey-features:6379/0"
+          readinessProbe:
+            tcpSocket:
+              port: 8102
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 8102
+            initialDelaySeconds: 15
+            periodSeconds: 10

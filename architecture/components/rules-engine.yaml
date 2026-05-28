@@ -1,0 +1,28 @@
+schema_version: 1
+id: COMP-81D2
+name: Rules Engine
+summary: Stateless business rule evaluation service running in-memory rule sets via gRPC.
+type: component
+domain: DOM-B3C3
+purpose: |
+  Evaluates configurable business rules against transaction data to detect
+  known fraud patterns. Operates as a stateless gRPC service with in-memory
+  rule sets loaded from PostgreSQL and Valkey.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - evaluates boolean rule expressions against transaction payloads
+  - loads rule sets from PostgreSQL with Valkey caching
+  - supports hot-reload of rules without service restart
+  - returns triggered rule IDs and severity levels
+responsibilities:
+  - deterministic rule-based fraud detection
+  - rule set management and versioning
+knowledge_links:
+  - type: design
+    path: ../docs/phase4-rules-engine.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

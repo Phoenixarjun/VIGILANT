@@ -1,0 +1,123 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: redpanda
+  labels:
+    app: redpanda
+spec:
+  type: ClusterIP
+  ports:
+    - name: kafka-internal
+      port: 29092
+      targetPort: 29092
+    - name: kafka-external
+      port: 9092
+      targetPort: 9092
+    - name: schema-registry
+      port: 8081
+      targetPort: 8081
+    - name: admin-api
+      port: 8082
+      targetPort: 8082
+    - name: rpc
+      port: 33145
+      targetPort: 33145
+  selector:
+    app: redpanda
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vigilant-redpanda
+  labels:
+    app: redpanda
+spec:
+  type: ClusterIP
+  ports:
+    - name: kafka-internal
+      port: 29092
+      targetPort: 29092
+    - name: kafka-external
+      port: 9092
+      targetPort: 9092
+    - name: schema-registry
+      port: 8081
+      targetPort: 8081
+    - name: admin-api
+      port: 8082
+      targetPort: 8082
+    - name: rpc
+      port: 33145
+      targetPort: 33145
+  selector:
+    app: redpanda
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redpanda
+  labels:
+    app: redpanda
+spec:
+  serviceName: redpanda
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redpanda
+  template:
+    metadata:
+      labels:
+        app: redpanda
+    spec:
+      containers:
+        - name: redpanda
+          image: docker.redpanda.com/redpandadata/redpanda:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - rpk
+            - redpanda
+            - start
+            - --mode
+            - dev-container
+            - --smp
+            - "1"
+            - --memory
+            - 1G
+            - --kafka-addr
+            - internal://0.0.0.0:29092,external://0.0.0.0:9092
+            - --advertise-kafka-addr
+            - internal://redpanda:29092,external://localhost:9092
+          ports:
+            - containerPort: 29092
+              name: kafka-internal
+            - containerPort: 9092
+              name: kafka-external
+            - containerPort: 8081
+              name: schema-registry
+            - containerPort: 8082
+              name: admin-api
+            - containerPort: 33145
+              name: rpc
+          readinessProbe:
+            tcpSocket:
+              port: 29092
+            initialDelaySeconds: 40
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: 29092
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            failureThreshold: 6
+          volumeMounts:
+            - name: redpanda-data
+              mountPath: /var/lib/redpanda/data
+  volumeClaimTemplates:
+    - metadata:
+        name: redpanda-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 2Gi

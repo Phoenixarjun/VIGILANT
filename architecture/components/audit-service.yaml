@@ -1,0 +1,28 @@
+schema_version: 1
+id: COMP-BB5B
+name: Audit Service
+summary: Immutable audit log consumer with CQRS read models for transaction history.
+type: component
+domain: DOM-1B88
+purpose: |
+  Consumes CDC transaction events from Redpanda and maintains an immutable
+  audit trail using CQRS pattern. Provides query APIs for investigators to
+  retrieve complete transaction histories for a given entity or case.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - consumes transaction events from Redpanda Kafka topic
+  - maintains append-only event store for audit integrity
+  - builds CQRS read models for efficient entity-based queries
+  - exposes REST API for audit trail search and retrieval
+responsibilities:
+  - immutable audit logging and event sourcing
+  - CQRS read model maintenance
+knowledge_links:
+  - type: design
+    path: ../docs/phase10-audit-service-refactor.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

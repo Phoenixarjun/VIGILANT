@@ -1,0 +1,30 @@
+schema_version: 1
+id: COMP-0ECB
+name: User Auth Service (IAM)
+summary: Admin-provisioned identity and access management with JWT-based authentication.
+type: component
+domain: DOM-D44F
+purpose: |
+  Manages investigator and administrator identities using an admin-provisioned
+  user model. Issues JWT tokens, manages sessions, and enforces role-based
+  access control across tenants. No public registration allowed.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - provisions users via admin-only endpoints with role assignment
+  - issues signed JWT tokens with tenant context
+  - validates tokens and extracts tenant_id, user_id, and role claims
+  - supports token refresh and session revocation
+  - manages multi-tenant user isolation
+responsibilities:
+  - identity provider for the VIGILANT platform
+  - tenant-aware user management
+  - authentication token lifecycle management
+knowledge_links:
+  - type: design
+    path: ../docs/phase2-iam-refactor.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

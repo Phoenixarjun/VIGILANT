@@ -1,0 +1,29 @@
+schema_version: 1
+id: FEAT-E605
+name: Alert & Investigation
+summary: Real-time investigator alerting, AI-powered transaction analysis, and case management.
+type: feature
+domains:
+  - DOM-1B88
+  - DOM-377D
+  - DOM-C10E
+components:
+  - COMP-B808
+  - COMP-E742
+  - COMP-CC99
+purpose: |
+  Delivers real-time fraud alerts to investigator inboxes via WebSocket,
+  provides AI-powered natural language analysis of suspicious transactions
+  via LangGraph and LLM providers, and supports case management workflows.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - pushes real-time fraud alerts to investigator inbox via WebSocket
+  - analyzes suspicious transactions with LangGraph multi-agent reasoning
+  - supports multiple LLM providers for fraud analysis (OpenAI, Anthropic, etc.)
+  - maintains alert status lifecycle (open, investigating, resolved, dismissed)
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

@@ -1,0 +1,29 @@
+schema_version: 1
+id: COMP-B82A
+name: Graph Service
+summary: Entity relationship graph builder using Neo4j from CDC transaction events.
+type: component
+domain: DOM-1B88
+purpose: |
+  Consumes CDC transaction events and builds a real-time entity relationship
+  graph in Neo4j. Supports link analysis and identity stitching for
+  investigators to discover connections between cards, devices, IPs, and users.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - consumes CDC events from Redpanda Kafka topic
+  - creates and updates entity nodes and relationship edges in Neo4j
+  - supports graph traversal queries for link analysis
+  - performs identity stitching across shared attributes
+  - exposes REST/WebSocket API for graph queries
+responsibilities:
+  - entity relationship graph construction and maintenance
+  - link analysis query support
+knowledge_links:
+  - type: design
+    path: ../docs/phase12-graph-service.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

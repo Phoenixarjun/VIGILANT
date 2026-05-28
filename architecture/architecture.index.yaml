@@ -1,0 +1,77 @@
+system: system.yaml
+domains:
+  - id: DOM-B3C3
+    path: domains/hotpath.yaml
+  - id: DOM-1B88
+    path: domains/coldpath.yaml
+  - id: DOM-C10E
+    path: domains/infrastructure.yaml
+  - id: DOM-1986
+    path: domains/observability.yaml
+  - id: DOM-377D
+    path: domains/frontend.yaml
+  - id: DOM-D44F
+    path: domains/backend.yaml
+features:
+  - id: FEAT-EAE4
+    path: features/realtime-risk-scoring.yaml
+  - id: FEAT-7302
+    path: features/identity-access-management.yaml
+  - id: FEAT-D3F3
+    path: features/transaction-ingestion.yaml
+  - id: FEAT-8090
+    path: features/cold-path-analytics.yaml
+  - id: FEAT-E95A
+    path: features/ml-pipeline.yaml
+  - id: FEAT-E605
+    path: features/alert-investigation.yaml
+  - id: FEAT-71D8
+    path: features/observability.yaml
+  - id: FEAT-19FC
+    path: features/chaos-simulation.yaml
+  - id: FEAT-AUTHENTICATION
+    path: features/authentication.yaml
+components:
+  - id: COMP-033F
+    path: components/api-gateway.yaml
+  - id: COMP-0ECB
+    path: components/user-auth-service.yaml
+  - id: COMP-53BC
+    path: components/feature-service.yaml
+  - id: COMP-81D2
+    path: components/rules-engine.yaml
+  - id: COMP-1A79
+    path: components/velocity-service.yaml
+  - id: COMP-55AE
+    path: components/risk-orchestrator.yaml
+  - id: COMP-612E
+    path: components/ml-inference-service.yaml
+  - id: COMP-924F
+    path: components/ml-service.yaml
+  - id: COMP-116B
+    path: components/mlops-service.yaml
+  - id: COMP-BB5B
+    path: components/audit-service.yaml
+  - id: COMP-9EAC
+    path: components/stream-aggregator.yaml
+  - id: COMP-B82A
+    path: components/graph-service.yaml
+  - id: COMP-1289
+    path: components/feedback-service.yaml
+  - id: COMP-B808
+    path: components/alert-service.yaml
+  - id: COMP-E742
+    path: components/ai-service.yaml
+  - id: COMP-A8AE
+    path: components/analytics-service.yaml
+  - id: COMP-F594
+    path: components/ingestion-service.yaml
+  - id: COMP-980D
+    path: components/simulation-service.yaml
+  - id: COMP-CC99
+    path: components/frontend-web.yaml
+  - id: COMP-LOGIN
+    path: components/login.yaml
+  - id: COMP-AUTH-SERVICE
+    path: components/auth-service.yaml
+relationships: relationships.yaml

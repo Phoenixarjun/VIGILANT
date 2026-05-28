@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: feedback-service
+  labels:
+    app: feedback-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8105
+      targetPort: 8105
+  selector:
+    app: feedback-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: feedback-service
+  labels:
+    app: feedback-service
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: feedback-service
+  template:
+    metadata:
+      labels:
+        app: feedback-service
+    spec:
+      containers:
+        - name: feedback-service
+          image: infra-feedback-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8105
+              name: http
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xms128m -Xmx384m -XX:+ExitOnOutOfMemoryError"
+            - name: SERVER_PORT
+              value: "8105"
+            - name: SPRING_KAFKA_CONSUMER_PROPERTIES_SPRING_JSON_VALUE_DEFAULT_TYPE
+              value: "com.vigilant.feedback_service.domain.model.FeedbackEvent"
+            - name: DATABASE_URL
+              value: "jdbc:postgresql://postgres-audit:5432/audit_db"
+            - name: DATABASE_USERNAME
+              value: "audit_admin"
+            - name: DATABASE_PASSWORD
+              value: "audit_password"
+            - name: KAFKA_SERVERS
+              value: "redpanda:29092"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8105
+            initialDelaySeconds: 120
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8105
+            initialDelaySeconds: 180
+            periodSeconds: 15

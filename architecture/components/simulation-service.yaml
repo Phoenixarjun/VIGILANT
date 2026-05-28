@@ -1,0 +1,29 @@
+schema_version: 1
+id: COMP-980D
+name: Simulation Service
+summary: Synthetic transaction generator for load testing, scenario simulation, and system validation.
+type: component
+domain: DOM-B3C3
+purpose: |
+  Generates configurable synthetic transaction traffic to test the hot path.
+  Supports configurable fraud patterns, volume profiles, and tenant mixes
+  for load testing, regression testing, and system qualification exercises.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - generates configurable synthetic transaction payloads via REST API
+  - simulates specific fraud patterns and normal behaviour profiles
+  - supports configurable transaction volume and concurrency levels
+  - provides a web UI for simulation parameter configuration
+  - records simulation results for performance analysis
+responsibilities:
+  - synthetic transaction generation for testing
+  - fraud scenario simulation
+knowledge_links:
+  - type: design
+    path: ../docs/phase8-chaos-simulator.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"
