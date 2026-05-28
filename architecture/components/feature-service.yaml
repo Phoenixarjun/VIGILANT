@@ -1,0 +1,28 @@
+schema_version: 1
+id: COMP-53BC
+name: Feature Service
+summary: Historical feature retrieval service serving pre-computed aggregates from Valkey cache.
+type: component
+domain: DOM-B3C3
+purpose: |
+  Provides low-latency access to historical transaction features (e.g., average
+  transaction amount, frequency, velocity) cached in Valkey/Redis. Called by
+  the Risk Orchestrator during the hot path scoring fan-out.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - retrieves pre-computed historical feature aggregates per entity
+  - serves features via gRPC with sub-millisecond response times
+  - caches feature computations in Valkey with configurable TTLs
+  - supports tenant-isolated feature namespaces
+responsibilities:
+  - feature computation and caching layer for hot path scoring
+  - gRPC server for feature retrieval requests
+knowledge_links:
+  - type: design
+    path: ../docs/phase3-feature-service.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

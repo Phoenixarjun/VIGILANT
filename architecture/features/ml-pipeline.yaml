@@ -1,0 +1,30 @@
+schema_version: 1
+id: FEAT-E95A
+name: ML Pipeline
+summary: End-to-end machine learning lifecycle including training, inference, feedback collection, and model management.
+type: feature
+domains:
+  - DOM-1B88
+  - DOM-C10E
+components:
+  - COMP-924F
+  - COMP-612E
+  - COMP-116B
+  - COMP-1289
+purpose: |
+  Supports the full ML lifecycle: offline training of specialist XGBoost models
+  per tenant, ONNX-optimized real-time inference via gRPC, ground truth feedback
+  ingestion for retraining triggers, and model health monitoring via MLOps dashboard.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - trains tenant-specific XGBoost models (cc, ieee, vigilant_ecommerce)
+  - serves ONNX-optimized models for sub-100ms inference via gRPC
+  - routes inference requests to champion model per tenant in Valkey
+  - ingests labelled feedback ground truth for retraining
+  - monitors model health metrics and drift detection
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

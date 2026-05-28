@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN tenant_scope VARCHAR(50) NOT NULL DEFAULT 'local';

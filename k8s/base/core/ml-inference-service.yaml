@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ml-inference-service
+  labels:
+    app: ml-inference-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  selector:
+    app: ml-inference-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ml-inference-service
+  labels:
+    app: ml-inference-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ml-inference-service
+  template:
+    metadata:
+      labels:
+        app: ml-inference-service
+    spec:
+      containers:
+        - name: ml-inference-service
+          image: infra-ml-inference-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: APP_NAME
+              value: "ML Inference Service"
+            - name: ENVIRONMENT
+              value: "development"
+            - name: LOG_LEVEL
+              value: "INFO"
+            - name: MODEL_BASE_DIR
+              value: "/app/models"
+            - name: VALKEY_URL
+              value: "redis://vigilant-valkey-features:6379/0"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: models-volume
+              mountPath: /app/models
+      volumes:
+        - name: models-volume
+          emptyDir: {}

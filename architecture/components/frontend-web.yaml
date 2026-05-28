@@ -1,0 +1,30 @@
+schema_version: 1
+id: COMP-CC99
+name: Frontend Web Application
+summary: Next.js web application providing dashboards, alert management, and admin interfaces.
+type: component
+domain: DOM-377D
+purpose: |
+  Serves as the primary user interface for fraud investigators and platform
+  administrators. Provides real-time dashboards, alert inbox views, transaction
+  search, graph visualization, ML model health monitoring, and simulation controls.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - renders real-time investigator dashboards with WebSocket updates
+  - provides alert inbox with status management and filtering
+  - displays entity relationship graph visualizations
+  - shows ML model health metrics and champion/challenger status
+  - provides simulation configuration UI for chaos testing
+  - supports admin user management and tenant configuration
+responsibilities:
+  - investigator and admin user interface
+  - real-time data visualization and interaction
+knowledge_links:
+  - type: design
+    path: ../frontend/vigilant-web
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

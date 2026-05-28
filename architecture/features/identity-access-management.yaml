@@ -1,0 +1,29 @@
+schema_version: 1
+id: FEAT-7302
+name: Identity & Access Management
+summary: Admin-provisioned user management, authentication, and multi-tenant authorization.
+type: feature
+domains:
+  - DOM-D44F
+  - DOM-377D
+components:
+  - COMP-0ECB
+  - COMP-CC99
+  - COMP-LOGIN
+  - COMP-AUTH-SERVICE
+purpose: |
+  Manages investigator and administrator identities with an admin-provisioned
+  user model (no public registration), JWT-based authentication, and
+  tenant-scoped authorization for the multi-tenant platform.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - authenticates users via JWT token generation and validation
+  - supports admin-provisioned user creation with role assignment
+  - enforces tenant-level authorization boundaries
+  - manages session revocation and token refresh flows
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

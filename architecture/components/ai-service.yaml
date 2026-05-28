@@ -1,0 +1,30 @@
+schema_version: 1
+id: COMP-E742
+name: AI Service
+summary: LangGraph-powered fraud analysis service with multi-provider LLM integration.
+type: component
+domain: DOM-1B88
+purpose: |
+  Provides AI-powered natural language analysis of suspicious transactions
+  and fraud patterns. Uses LangGraph for multi-agent reasoning workflows and
+  supports multiple LLM providers (OpenAI, Anthropic, etc.) for flexible
+  deployment.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - builds LangGraph agent workflows for fraud investigation
+  - supports multiple LLM provider backends with provider abstraction
+  - retrieves transaction context from audit and graph services
+  - generates natural language fraud analysis reports
+  - exposes REST API for AI-assisted investigation features
+responsibilities:
+  - AI-powered transaction analysis and investigation assistance
+  - LLM provider management and abstraction
+knowledge_links:
+  - type: design
+    path: ../docs/phase18-ai-service.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

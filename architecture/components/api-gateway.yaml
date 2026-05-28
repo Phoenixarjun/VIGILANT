@@ -1,0 +1,30 @@
+schema_version: 1
+id: COMP-033F
+name: API Gateway Service
+summary: Reactive API gateway handling authentication, rate limiting, and request routing for all services.
+type: component
+domain: DOM-B3C3
+purpose: |
+  Single entry point for all client requests. Validates JWT tokens, enforces
+  rate limits per tenant, routes transaction scoring requests to the Risk
+  Orchestrator, and proxies dashboard queries to downstream services.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - validates JWT tokens and enforces tenant-scoped authorization
+  - rate-limits incoming requests per API key and tenant
+  - routes transaction scoring requests to Risk Orchestrator
+  - proxies admin and investigator dashboard API calls
+  - publishes transaction events to the outbox for CDC consumption
+responsibilities:
+  - entry point for all external HTTP and WebSocket traffic
+  - authentication and authorization gatekeeper
+  - rate limiting and request throttling
+knowledge_links:
+  - type: design
+    path: ../docs/phase1-api-gateway-service.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

@@ -1,0 +1,29 @@
+schema_version: 1
+id: COMP-612E
+name: ML Inference Service
+summary: ONNX-optimized model serving with champion-per-tenant routing via Valkey.
+type: component
+domain: DOM-B3C3
+purpose: |
+  Serves tenant-specific XGBoost models exported to ONNX format via gRPC.
+  Reads champion model routing from Valkey, loads ONNX models from S3-compatible
+  storage, and returns prediction scores with feature importance.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - runs ONNX Runtime sessions for sub-ms inference per model
+  - routes requests to champion model per tenant via Valkey registry
+  - loads model artifacts from S3-compatible object storage
+  - returns prediction score with per-feature SHAP importance
+  - supports model version pinning and A/B testing
+responsibilities:
+  - real-time ML inference for the hot path
+  - model deployment and champion routing
+knowledge_links:
+  - type: design
+    path: ../docs/phase14-ml-inference-service.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

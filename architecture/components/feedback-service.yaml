@@ -1,0 +1,29 @@
+schema_version: 1
+id: COMP-1289
+name: Feedback Service
+summary: Ground truth label ingestion service for ML model retraining and evaluation.
+type: component
+domain: DOM-1B88
+purpose: |
+  Allows investigators to submit ground truth labels for transactions
+  (confirmed fraud, false positive, etc.). Collected labels are published to
+  Redpanda for consumption by the ML pipeline to trigger retraining and
+  evaluate model accuracy over time.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - ingests investigator-provided ground truth labels via REST API
+  - publishes labelled events to Redpanda for downstream ML consumers
+  - maintains label provenance with investigator identity and timestamp
+  - supports bulk label upload and reconciliation workflows
+responsibilities:
+  - ground truth data collection for ML retraining
+  - label event publishing to cold path
+knowledge_links:
+  - type: design
+    path: ../docs/phase15-feedback-service.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

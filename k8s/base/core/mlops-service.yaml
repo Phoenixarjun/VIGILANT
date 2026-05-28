@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlops-service
+  labels:
+    app: mlops-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8106
+      targetPort: 8106
+  selector:
+    app: mlops-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlops-service
+  labels:
+    app: mlops-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlops-service
+  template:
+    metadata:
+      labels:
+        app: mlops-service
+    spec:
+      containers:
+        - name: mlops-service
+          image: infra-mlops-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8106
+              name: http
+          env:
+            - name: SERVER_PORT
+              value: "8106"
+            - name: DATABASE_URL
+              value: "postgresql+asyncpg://audit_admin:audit_password@postgres-audit:5432/audit_db"
+            - name: MODELS_DIR
+              value: "/app/models"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8106
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8106
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: models-volume
+              mountPath: /app/models
+      volumes:
+        - name: models-volume
+          emptyDir: {}

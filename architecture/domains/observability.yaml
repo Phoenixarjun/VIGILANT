@@ -1,0 +1,13 @@
+schema_version: 1
+id: DOM-1986
+name: Observability Domain
+summary: Distributed tracing, metrics collection, monitoring dashboards, and analytics querying.
+type: domain
+purpose: |
+  Provides end-to-end observability across all microservices via OpenTelemetry,
+  Zipkin distributed tracing, Prometheus metrics, Grafana dashboards, and
+  ClickHouse-powered analytical queries.
+ownership: Platform Team
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

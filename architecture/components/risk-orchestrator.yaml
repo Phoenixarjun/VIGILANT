@@ -1,0 +1,29 @@
+schema_version: 1
+id: COMP-55AE
+name: Risk Orchestrator
+summary: Central brain of the hot path that fans out to Feature, Velocity, Rules, and ML services.
+type: component
+domain: DOM-B3C3
+purpose: |
+  Coordinates the hot path scoring pipeline by fanning out concurrent requests
+  to Feature Service, Velocity Service, Rules Engine, and ML Inference Service,
+  then consolidating results into a unified risk verdict for the API Gateway.
+status:
+  lifecycle: active
+  implementation: partial
+  reliability: reliable
+capabilities:
+  - fans out concurrent gRPC calls to up to 4 downstream services
+  - aggregates feature vectors, velocity counters, rule hits, and ML scores
+  - applies configurable weighting to compute final risk score
+  - returns structured risk verdict with decision reason codes
+  - enforces sub-100ms end-to-end latency budget
+responsibilities:
+  - hot path scoring orchestration and coordination
+  - risk score computation and decision making
+knowledge_links:
+  - type: design
+    path: ../docs/phase7-risk-orchestrator.md
+created_at: "2026-05-27T00:00:00Z"
+updated_at: "2026-05-27T00:00:00Z"
+last_modified_by: "developer"

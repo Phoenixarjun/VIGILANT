@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: audit-service
+  labels:
+    app: audit-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8103
+      targetPort: 8103
+  selector:
+    app: audit-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-service
+  labels:
+    app: audit-service
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: audit-service
+  template:
+    metadata:
+      labels:
+        app: audit-service
+    spec:
+      containers:
+        - name: audit-service
+          image: infra-audit-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8103
+              name: http
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xms128m -Xmx384m -XX:+ExitOnOutOfMemoryError"
+            - name: SERVER_PORT
+              value: "8103"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "local"
+            - name: DB_HOST
+              value: "postgres-audit"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "audit_db"
+            - name: DB_USER
+              value: "audit_admin"
+            - name: DB_PASSWORD
+              value: "audit_password"
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "redpanda:29092"
+            - name: ELASTICSEARCH_URIS
+              value: "http://vigilant-elasticsearch:9200"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8103
+            initialDelaySeconds: 120
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8103
+            initialDelaySeconds: 180
+            periodSeconds: 15

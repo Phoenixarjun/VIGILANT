@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: debezium-connect
+  labels:
+    app: debezium-connect
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8083
+      targetPort: 8083
+  selector:
+    app: debezium-connect
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: debezium-connect
+  labels:
+    app: debezium-connect
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: debezium-connect
+  template:
+    metadata:
+      labels:
+        app: debezium-connect
+    spec:
+      containers:
+        - name: debezium-connect
+          image: debezium/connect:2.4
+          ports:
+            - containerPort: 8083
+              name: http
+          env:
+            - name: BOOTSTRAP_SERVERS
+              value: "redpanda:29092"
+            - name: GROUP_ID
+              value: "1"
+            - name: CONFIG_STORAGE_TOPIC
+              value: "my_connect_configs"
+            - name: OFFSET_STORAGE_TOPIC
+              value: "my_connect_offsets"
+            - name: STATUS_STORAGE_TOPIC
+              value: "my_connect_statuses"
+            - name: CONNECT_BOOTSTRAP_SERVERS
+              value: "redpanda:29092"

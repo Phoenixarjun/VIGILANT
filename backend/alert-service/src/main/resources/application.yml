@@ -10,6 +10,8 @@ spring:
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: HikariPool-1
 
   jpa:
     hibernate:
@@ -31,7 +33,10 @@ management:
   endpoints:
     web:
       exposure:
-        include: "health,prometheus"
+        include: health,prometheus,metrics
   metrics:
     tags:
       application: ${spring.application.name}
+    export:
+      prometheus:
+        enabled: true

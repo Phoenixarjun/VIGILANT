@@ -1,0 +1,13 @@
+schema_version: 1
+id: DOM-D44F
+name: Backend Domain
+summary: Manages all server-side business logic, microservices orchestration, and data persistence.
+type: domain
+purpose: |
+  Coordinates core transactional operations, fraud detection algorithms,
+  security constraints, and database persistence across hot path and cold path
+  microservice boundaries.
+ownership: Backend Team
+created_at: '2026-05-27T00:00:00Z'
+updated_at: '2026-05-27T00:00:00Z'
+last_modified_by: developer

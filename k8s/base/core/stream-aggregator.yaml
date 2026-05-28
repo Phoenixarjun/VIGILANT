@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: stream-aggregator
+  labels:
+    app: stream-aggregator
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8104
+      targetPort: 8104
+  selector:
+    app: stream-aggregator
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stream-aggregator
+  labels:
+    app: stream-aggregator
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: stream-aggregator
+  template:
+    metadata:
+      labels:
+        app: stream-aggregator
+    spec:
+      containers:
+        - name: stream-aggregator
+          image: infra-stream-aggregator:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8104
+              name: http
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xms128m -Xmx384m -XX:+ExitOnOutOfMemoryError"
+            - name: SERVER_PORT
+              value: "8104"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "local"
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "vigilant-redpanda:29092"
+            - name: REDIS_HOST
+              value: "vigilant-valkey-velocity"
+            - name: REDIS_PORT
+              value: "6379"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8104
+            initialDelaySeconds: 120
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8104
+            initialDelaySeconds: 180
+            periodSeconds: 15

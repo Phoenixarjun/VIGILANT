@@ -1,0 +1,24 @@
+type: system
+schema_version: 1
+id: SYS-VIGILANT
+name: VIGILANT Fraud Detection Platform
+summary: A polyglot microservice platform for real-time fraud detection and investigation, split across a synchronous hot path and an asynchronous cold path.
+description: VIGILANT processes financial transactions through dual-path architecture - a sub-100ms hot path for synchronous risk scoring and an async cold path for event-driven data hydration, graph analysis, ML retraining, and investigator tooling.
+purpose: |
+  Provides real-time fraud detection with tenant-based model routing,
+  supporting specialist XGBoost models per tenant (cc, ieee, vigilant_ecommerce).
+  Maintains a complete audit trail and relationship graph for post-hoc investigation.
+architecture_style: Event-Driven Microservices with CQRS
+runtime_stack:
+  language: Polyglot (Go, Java, Python)
+  frameworks:
+    - Go (Risk Orchestrator, Rules Engine, Velocity, Graph, Analytics, Simulation, Ingestion)
+    - Spring Boot / Java (API Gateway, IAM, Audit, Stream Aggregator, Feedback, Alert)
+    - FastAPI / Python (Feature, ML Inference, MLOps, AI)
+    - Next.js / TypeScript (Frontend)
+    - XGBoost / ONNX (ML Models)
+operational_maturity: evolving
+repository: https://github.com/vigilant/fraud-detection
+created_at: '2026-05-27T00:00:00Z'
+updated_at: '2026-05-27T00:00:00Z'
+last_modified_by: developer

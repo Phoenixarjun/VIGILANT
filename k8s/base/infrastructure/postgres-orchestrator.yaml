@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-orchestrator-credentials
+  labels:
+    app: postgres-orchestrator
+type: Opaque
+stringData:
+  POSTGRES_USER: saga_admin
+  POSTGRES_PASSWORD: saga_password
+  POSTGRES_DB: saga_db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-orchestrator
+  labels:
+    app: postgres-orchestrator
+spec:
+  type: ClusterIP
+  ports:
+    - name: tcp-5432
+      port: 5432
+      targetPort: 5432
+  selector:
+    app: postgres-orchestrator
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-orchestrator
+  labels:
+    app: postgres-orchestrator
+spec:
+  serviceName: postgres-orchestrator
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-orchestrator
+  template:
+    metadata:
+      labels:
+        app: postgres-orchestrator
+    spec:
+      containers:
+        - name: postgres-orchestrator
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          args: ["-c", "wal_level=logical"]
+          envFrom:
+            - secretRef:
+                name: postgres-orchestrator-credentials
+          ports:
+            - containerPort: 5432
+              name: postgres
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "saga_admin", "-d", "saga_db"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "saga_admin", "-d", "saga_db"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: pg-orchestrator-data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: pg-orchestrator-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 1Gi
