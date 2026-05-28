@@ -73,7 +73,7 @@ graph TD
     Client[Client Browser / Next.js Front-End] -->|HTTP Request| GW[API Gateway :8081]
     GW -->|Validate JWT, Inject Tenant Headers| RO[Risk Orchestrator Go :8090]
     
-    subgraph Hot Path <100ms SLA
+    subgraph "Hot Path (Sub-100ms SLA)"
         RO -->|1. Enrich Features| FS[Feature Service Py :8102]
         FS <-->|Get/Set Profile State| ValkeyF[(Valkey Feature Cache)]
         
@@ -96,7 +96,7 @@ graph TD
     PGOrch -->|Tail Write-Ahead Log| DBZ[Debezium CDC Connect]
     DBZ -->|Publish Outbox Event| RP[Redpanda Event Broker]
     
-    subgraph Cold Path Asynchronous Hydration
+    subgraph "Cold Path (Asynchronous Hydration)"
         RP -->|Consumes outbox_events| AUD[Audit Service Java :8103]
         AUD -->|Immutable Search Logs| ES[(Elasticsearch)]
         AUD -->|Long-term Archive| PGAudit[(Postgres Audit DB)]
