@@ -61,6 +61,8 @@ Traditional fraud detection engines rely on rigid, static threshold rules that a
 
 ## 🏗️ Architecture
 
+<img width="7356" height="2314" alt="image" src="https://github.com/user-attachments/assets/42b37be4-036d-4763-a7e6-549787f57ca3" />
+
 VIGILANT segregates transaction processing into two clean, optimized logical boundaries:
 1. **The Hot Path (Synchronous, Sub-100ms SLA):** Real-time evaluations using low-latency Go services, Redis/Valkey caches, and dynamic ONNX runtime model predictions.
 2. **The Cold Path (Asynchronous Hydration):** PostgreSQL Outbox events fanned out via Debezium CDC and Redpanda (Kafka) to index audit logs, compute drift, update aggregate metrics, and feed graph databases.
@@ -102,10 +104,23 @@ graph TD
         AUD -->|Long-term Archive| PGAudit[(Postgres Audit DB)]
         
         RP -->|Consumes outbox_events| SA[Stream Aggregator Java :8104]
-        SA -->|Real-time Dashboards Widget Counters| ValkeyV
+        SA -->|Real-time Counters| ValkeyV
         
         RP -->|Consumes outbox_events| GR[Graph Service Go :8085]
         GR -->|Upsert Shared Entities| Neo4j[(Neo4j Graph Database)]
+
+        RP -->|Consumes outbox_events| FB[Feedback Service Java :8105]
+        FB -->|Manual Verdicts| MLOps[MLOps Service Py :8106]
+        MLOps -->|KS-Drift Retraining| S3
+
+        RP -->|Consumes outbox_events| AL[Alert Service Java :8083]
+        AL -->|Manual Review Tickets| AI[AI Service Py :8107]
+        AI -->|LangGraph Tool Calling| AUD
+        AI -->|LangGraph Tool Calling| FS
+        AI -->|LangGraph Tool Calling| GR
+
+        RP -->|Consumes outbox_events| AN[Analytics Service Go :8108]
+        AN -->|OLAP Ingestion| CH[(ClickHouse Database)]
     end
 ```
 
