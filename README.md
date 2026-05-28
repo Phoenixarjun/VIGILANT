@@ -104,10 +104,23 @@ graph TD
         AUD -->|Long-term Archive| PGAudit[(Postgres Audit DB)]
         
         RP -->|Consumes outbox_events| SA[Stream Aggregator Java :8104]
-        SA -->|Real-time Dashboards Widget Counters| ValkeyV
+        SA -->|Real-time Counters| ValkeyV
         
         RP -->|Consumes outbox_events| GR[Graph Service Go :8085]
         GR -->|Upsert Shared Entities| Neo4j[(Neo4j Graph Database)]
+
+        RP -->|Consumes outbox_events| FB[Feedback Service Java :8105]
+        FB -->|Manual Verdicts| MLOps[MLOps Service Py :8106]
+        MLOps -->|KS-Drift Retraining| S3
+
+        RP -->|Consumes outbox_events| AL[Alert Service Java :8083]
+        AL -->|Manual Review Tickets| AI[AI Service Py :8107]
+        AI -->|LangGraph Tool Calling| AUD
+        AI -->|LangGraph Tool Calling| FS
+        AI -->|LangGraph Tool Calling| GR
+
+        RP -->|Consumes outbox_events| AN[Analytics Service Go :8108]
+        AN -->|OLAP Ingestion| CH[(ClickHouse Database)]
     end
 ```
 
