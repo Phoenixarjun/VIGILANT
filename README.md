@@ -3,31 +3,31 @@
 
   <h1>VIGILANT</h1>
 
-  <p><b>An enterprise-grade, real-time multi-tenant fraud prevention and risk orchestration platform, designed to process high-throughput transaction streams under a strict sub-100ms Hot Path latency SLA.</b></p>
+  <p><b>Event-driven fraud scoring and investigation for payment transactions.</b></p>
 
   <p>
     <img src="https://img.shields.io/badge/Architecture-Event--Driven%20Microservices-6366F1?style=for-the-badge" />
-    <img src="https://img.shields.io/badge/Pattern-Orchestrated%20Saga%20%2B%20Outbox%20%2B%20CQRS-8B5CF6?style=for-the-badge" />
-    <img src="https://img.shields.io/badge/MLOps-Dynamic%20Stacked%20ONNX%20Routing-10B981?style=for-the-badge" />
+    <img src="https://img.shields.io/badge/Pattern-Risk%20Orchestration%20%2B%20CDC-8B5CF6?style=for-the-badge" />
+    <img src="https://img.shields.io/badge/MLOps-Tenant--based%20ONNX%20Routing-10B981?style=for-the-badge" />
   </p>
 
   <p>
     <img src="https://img.shields.io/badge/Java_21-Spring_Boot_3.x-ED8B00?style=flat-square&logo=openjdk&logoColor=white" />
-    <img src="https://img.shields.io/badge/Go_1.23-Gin_gRPC-00ADD8?style=flat-square&logo=go&logoColor=white" />
-    <img src="https://img.shields.io/badge/Python_3.12-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" />
-    <img src="https://img.shields.io/badge/Next.js_15-TypeScript-000000?style=flat-square&logo=next.js&logoColor=white" />
+    <img src="https://img.shields.io/badge/Go-HTTP_gRPC-00ADD8?style=flat-square&logo=go&logoColor=white" />
+    <img src="https://img.shields.io/badge/Python-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" />
+    <img src="https://img.shields.io/badge/Next.js_16-TypeScript-000000?style=flat-square&logo=next.js&logoColor=white" />
   </p>
 
   <p>
     <img src="https://img.shields.io/badge/Redpanda-Kafka_Compatible-E75480?style=flat-square&logo=apachekafka&logoColor=white" />
-    <img src="https://img.shields.io/badge/PostgreSQL_16-6_Isolated_DBs-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
+    <img src="https://img.shields.io/badge/PostgreSQL_16-4_Databases-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
     <img src="https://img.shields.io/badge/Valkey_8-Redis_Compatible-DC382D?style=flat-square&logo=redis&logoColor=white" />
     <img src="https://img.shields.io/badge/Neo4j-Graph_DB-008CC1?style=flat-square&logo=neo4j&logoColor=white" />
   </p>
 
   <p>
     <img src="https://img.shields.io/badge/Kubernetes-Kind_Cluster-326CE5?style=flat-square&logo=kubernetes&logoColor=white" />
-    <img src="https://img.shields.io/badge/Docker-24_Containers-2496ED?style=flat-square&logo=docker&logoColor=white" />
+    <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" />
     <img src="https://img.shields.io/badge/OpenTelemetry-Zipkin-FF6F00?style=flat-square&logo=opentelemetry&logoColor=white" />
     <img src="https://img.shields.io/badge/Grafana-Prometheus-F46800?style=flat-square&logo=grafana&logoColor=white" />
   </p>
@@ -41,33 +41,42 @@
   <a href="#microservices-landscape">Services</a> •
   <a href="#agentic-ai-control-room">AI Agent</a> •
   <a href="#observability--sre">SRE</a> •
-  <a href="#quick-start">Quick Start</a>
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#testing-and-benchmarks">Testing</a>
 
 </div>
 
 ---
 
+<a name="why-this-project-exists"></a>
+
 ## 🎯 Why This Project Exists
 
-Traditional fraud detection engines rely on rigid, static threshold rules that are bypassed easily by sophisticated bad actors. Conversely, pure machine learning approaches suffer from slow cold-starts for new business units and lack explainability. 
+Payment teams need to flag suspicious transactions quickly and give investigators enough evidence to review the decision. VIGILANT explores how to do both when payment streams have different schemas and fraud patterns.
 
-**VIGILANT** solves this by establishing a multi-layered, real-time risk orchestration system. It answers key distributed systems and ML engineering questions:
-- **How do you guarantee sub-100ms real-time scoring** while executing complex features extraction, sliding window velocity aggregates, static validation rules, and heavy ML predictions?
-- **How do you handle distinct business units with totally different schemas?** We abandoned a single "catch-all" model in favor of a dynamic **stacked routing model architecture** that selects specialized models per tenant.
-- **How do you close the loop?** We integrate manual human investigator reviews directly into an automated offline retraining pipeline, mitigating concept drift seamlessly.
-- **How do you ensure zero message loss** between PostgreSQL transactions and event brokers without complex distributed locking?
+- **Score transactions.** Combine configurable rules, Valkey-backed velocity checks, and tenant-specific ONNX inference in a Go scoring worker.
+- **Build investigation context.** Project scoring events into searchable audits, rolling customer features, and a Neo4j graph of shared entities.
+- **Capture review outcomes.** Persist investigator feedback as training data and let ML engineers inspect model artifacts and select a champion. A LangGraph assistant can summarize investigation evidence on demand.
 
----
+## 🚦 Current Maturity
+
+VIGILANT is a development and research project with a Docker Compose stack, Kubernetes manifests, service tests, and checked-in model artifacts. The strongest measured evidence is offline model validation. Production throughput, scoring latency under load, recovery under broker or database failure, and deployment-grade access controls still need end-to-end verification.
+
+<a name="architecture"></a>
 
 ## 🏗️ Architecture
 
-<img width="7356" height="2314" alt="image" src="https://github.com/user-attachments/assets/42b37be4-036d-4763-a7e6-549787f57ca3" />
+1. **Ingest.** The gateway routes `POST /api/v1/transactions` to the Go ingestion service. The service selects a tenant, sends the payload to `transactions.raw`, and returns `202 Accepted` after Redpanda acknowledges the write.
+2. **Score.** The risk orchestrator consumes the event, fetches profile features and velocity data concurrently, then evaluates the model and rules to produce `ALLOW`, `REVIEW`, or `BLOCK`.
+3. **Project.** The orchestrator writes the decision payload to PostgreSQL `outbox_events`. Debezium tails the write-ahead log and publishes to `vigilant.public.outbox_events`. Audit, stream aggregation, and graph services consume that topic.
 
-VIGILANT segregates transaction processing into two clean, optimized logical boundaries:
-1. **The Hot Path (Synchronous, Sub-100ms SLA):** Real-time evaluations using low-latency Go services, Redis/Valkey caches, and dynamic ONNX runtime model predictions.
-2. **The Cold Path (Asynchronous Hydration):** PostgreSQL Outbox events fanned out via Debezium CDC and Redpanda (Kafka) to index audit logs, compute drift, update aggregate metrics, and feed graph databases.
+Follow the [ingestion handler](backend/ingestion-service/internal/delivery/http/handler.go), [scoring worker](backend/risk-orchestrator/cmd/api/main.go), [decision logic](backend/risk-orchestrator/internal/orchestrator/service.go), and [CDC registration](scripts/init-cdc.sh).
 
 ### System Dataflow
+
+These diagrams show the architecture design. The current implementation uses asynchronous intake, and the diagram's sub-100 ms label is a design target. The [implementation notes](#implementation-notes) describe where the runtime wiring differs.
+
+<img width="7356" height="2314" alt="image" src="https://github.com/user-attachments/assets/42b37be4-036d-4763-a7e6-549787f57ca3" />
 
 ```mermaid
 graph TD
@@ -124,18 +133,43 @@ graph TD
     end
 ```
 
-### Zero-Trust Edge Security & Edge Sanitation
-VIGILANT secures downstream internal services by placing the **API Gateway** as the single security choke point:
-- **Sanitization:** The gateway strips all incoming `X-User-Id`, `X-User-Role`, and `X-Tenant-Id` headers to prevent header-injection attacks.
-- **Verification:** Cryptographically validates Bearer JWT signatures issued by the User-Auth-Service.
-- **Propagation:** Injects trusted `X-User-Id`, `X-User-Role`, and `X-Tenant-Id` headers downstream.
-- **BFF Pattern:** Routes and limits role-specific API paths to restrict operational access to Investigators, MLEs, and Platform Admins.
+<a name="implementation-notes"></a>
 
----
+### Implementation notes
+
+- **API boundary.** The Next.js console proxies API calls to Spring Cloud Gateway. The published gateway checks for a bearer token on protected routes. JWT enforcement and tenant isolation across the complete request path need verification before external deployment. See the [gateway configuration](backend/api-gateway/src/main/resources/application.yml) and [authentication filter](backend/api-gateway/src/main/java/com/vigilant/api_gateway/filter/AuthenticationPreFilter.java).
+- **Decision lookup.** The audit service exposes `GET /api/v1/audits/{id}` once the event has been indexed. A transaction status API and end-to-end correlation between the intake response and the audit record remain open. See the [audit controller](backend/audit-service/src/main/java/com/vigilant/audit_service/controller/AuditController.java) and [scoring worker](backend/risk-orchestrator/cmd/api/main.go).
+- **Downstream wiring.** The alert worker listens to `transactions.scored`, while CDC publishes `vigilant.public.outbox_events`. The analytics service exposes ClickHouse queries. Outbox consumption by alerts and analytics remains open. See the [alert consumer](backend/alert-service/src/main/java/com/vigilant/alert_service/infrastructure/kafka/AlertKafkaConsumer.java) and [analytics entry point](backend/analytics-service/cmd/api/main.go).
+
+<a name="distributed-system-patterns"></a>
+
+## 🔀 Distributed System Patterns
+
+| Decision | Trade-off |
+| --- | --- |
+| Acknowledge ingestion after a broker write | Intake can finish before scoring and indexing. Clients may see a delay before an audit record is available. |
+| Use bounded calls and fallbacks for scoring dependencies | Feature and velocity failures use defaults, model failures contribute a zero ML score, and rules failures produce `REVIEW`. The worker continues with less decision context. |
+| Persist the decision event before CDC publication | The worker writes the decision payload in one PostgreSQL insert and Debezium publishes it asynchronously. Consumer lag and replay behavior depend on the connector, broker, and consumers. |
+| Keep a PostgreSQL dead-letter queue with replay | Operations can inspect and retry failed inputs. The worker attempts a dead-letter write before acknowledging certain failed inputs, so durable recovery and duplicate handling need failure testing. |
+
+See the [rules circuit breaker](backend/risk-orchestrator/internal/clients/rules_client.go), [model fallback](backend/risk-orchestrator/internal/clients/ml_client.go), [outbox repository](backend/risk-orchestrator/internal/repository/outbox_repo.go), and [dead-letter operations](backend/risk-orchestrator/internal/api/ops_server.go).
+
+<a name="microservices-landscape"></a>
+
+## 🧩 Microservices Landscape
+
+| Boundary | Stack | Services and storage |
+| --- | --- | --- |
+| Browser and API edge | Next.js 16, TypeScript, Spring Cloud Gateway | `vigilant-web` console, `api-gateway`, `user-auth-service` with PostgreSQL |
+| Intake and scoring | Go HTTP/gRPC, FastAPI, ONNX Runtime | `ingestion-service`, `risk-orchestrator`, `rules-engine`, `velocity-service`, `feature-service`, `ml-inference-service`. Redpanda for intake, PostgreSQL for rules and decision events, Valkey for online features and velocity. |
+| Audit and investigations | Spring Boot, Go, Python | `audit-service` with PostgreSQL and Elasticsearch, `alert-service`, `stream-aggregator` with Valkey, `graph-service` with Neo4j, `analytics-service` with ClickHouse, `ai-service` with LangGraph |
+| Model lifecycle | Spring Boot, FastAPI, Python training pipelines | `feedback-service`, `mlops-service`, and offline `ml-service`. PostgreSQL for training labels, Valkey for model selection, and a mounted local model directory for ONNX artifacts. |
+
+See [Docker Compose](infra/docker-compose.yml) for service dependencies and ports, [Kubernetes manifests](k8s/) for cluster resources, and the [architecture catalog](architecture/) for component relationships. The [phase documentation](https://github.com/Phoenixarjun/VIGILANT/tree/dev/docs) is available on `dev`.
+
+<a name="multi-model-stacked-routing-mlops"></a>
 
 ## 🔀 Multi-Model Stacked Routing & MLOps
-
-VIGILANT implements a production-grade MLOps model registry and delivery system.
 
 ```
                   ┌─────────────────────────────────────────┐
@@ -158,32 +192,20 @@ VIGILANT implements a production-grade MLOps model registry and delivery system.
                  [PR-AUC: 0.805]  [PR-AUC: 0.619]   (Cold-Start)
 ```
 
-### The Stacked Tenant-Based Model Routing Philosophy
-We abandoned the single "global monolithic model" design because combined transaction profiles from distinct business units create high feature variance, causing models to collapse. 
+The inference service loads ONNX models and their input feature contracts at startup. At scoring time, it reads a Valkey champion pointer to select among loaded models for a tenant. A tenant without a model receives a zero ML score, leaving the rules pipeline in play. This lets each specialist use its own features and artifacts, at the cost of separate training and validation workflows. See the [model registry](backend/ml-inference-service/src/core/registry.py) and [scoring endpoint](backend/ml-inference-service/src/api/routes.py).
 
-VIGILANT uses a **dynamic stacked routing model architecture**:
-1. **Dynamic Registry:** At startup, the **ML Inference Service** performs a filesystem scan of the S3-compatible model store. It parses ONNX files alongside their `_features.json` contracts to instantiate isolated thread-safe `ONNXRunners`.
-2. **Dynamic Champion Pointer:** The service checks Valkey/Redis for the key `vigilant:routing:champion:{tenant_id}`. When an ML Engineer promotes a new model, the pointer updates in Valkey, swapping models in real-time with **zero downtime**.
-3. **Graceful Cold-Start:** If a request arrives for an unmodeled tenant (e.g., `vigilant_ecommerce`), the system bypasses ML scoring, returns a default `0.0` score to prevent blocking the hot path, and begins accumulating transaction logs in the Cold Path for future training.
+### Offline model results
 
----
+| Specialist | Feature engineering | Validation PR-AUC |
+| --- | --- | ---: |
+| Credit card (`cc`) | Transaction time and amount transforms, distance features, and autoencoder reconstruction error | [0.8051](mock_s3_bucket/models/cc/vigilantCC_metrics.json) |
+| IEEE-CIS e-commerce (`ieee`) | Graph features, target encoding, and transaction velocity features | [0.6190](mock_s3_bucket/models/ieee/vigilantIEEE_metrics.json) |
 
-### Specialist Models Performance
+The training pipelines report average precision on held-out validation data from two separate datasets. The IEEE-CIS pipeline uses a chronological 80/20 split, fits graph features on the training partition, and applies K-fold target encoding. See the [credit-card pipeline](backend/ml-service/src/specialist_cc/train_pipeline.py) and [IEEE-CIS pipeline](backend/ml-service/src/specialist_ieee/train_pipeline.py).
 
-#### 1. Credit Card Specialist Model (`cc`)
-- **Dataset:** PCA-reduced financial transactions (highly imbalanced).
-- **Engineering:** Sin/Cos kinematics of transaction time, amount log1p topography, Mahalanobis spatial distances from legitimate centroids, and unsupervised Autoencoder MSE reconstruction anomalies.
-- **Performance:** **0.8051 PR-AUC** (Precision-Recall Area Under Curve), delivering pristine precision on imbalanced profiles.
+### Investigator feedback and model promotion
 
-#### 2. IEEE-CIS E-Commerce Specialist Model (`ieee`)
-- **Dataset:** Extreme class-imbalanced multi-categorical e-commerce streams (400+ features).
-- **Engineering:** Bipartite graph centralities (card-to-email PageRank), Micci-Barreca K-fold target encoding, browser fingerprinting categories, and sliding time-since-last-transaction velocity metrics.
-- **Performance:** **0.619 PR-AUC**. While the score reads lower than the CC model, this represents an **outstanding operational success** due to the massive scale and severe class-imbalance of the raw dataset.
-
----
-
-### The MLOps Feedback Loop
-VIGILANT constantly retrains and optimizes its specialists via an automated closed loop:
+The diagram shows the intended feedback loop. Today, the audit service publishes investigator feedback to `fraud.feedback`, the feedback worker joins it to the audit payload and stores labeled examples, and the MLOps API can update a tenant's champion pointer. Drift endpoints use indicative values. Automated drift-triggered retraining and validated promotion remain open.
 
 ```
 Investigator Decides (UI) ──► Feedback Service ──► Kafka: `fraud.feedback`
@@ -191,73 +213,14 @@ Investigator Decides (UI) ──► Feedback Service ──► Kafka: `fraud.fee
                                                           ▼
 Champion/Challenger Swaps ◄── Valkey Pointer ◄── Retrain & Model Drift (KS-Test)
 ```
-- **Feedback Ingestion:** Investigator decisions (Approve/Block/Review) are published by the **Feedback Service** to the `fraud.feedback` Kafka topic.
-- **Drift Detection:** A Python-based MLOps service monitors metrics and runs statistical Kolmogorov-Smirnov (KS) tests and Population Stability Index (PSI) drift tracking.
-- **Automated Retraining:** When drift triggers or performance drops, retraining runs are initiated. The generated ONNX model is stored and promoted via Valkey if it beats the champion.
 
----
+See the [feedback consumer](backend/feedback-service/src/main/java/com/vigilant/feedback_service/infrastructure/kafka/FeedbackConsumer.java), [MLOps metrics](backend/mlops-service/api/routers/metrics.py), and [promotion endpoint](backend/mlops-service/api/routers/routing.py).
 
-## 🔀 Distributed System Patterns
-
-### 1. Outbox Pattern + Debezium CDC (Atomic Writes)
-VIGILANT guarantees that the transactional state in PostgreSQL and the message broker (Redpanda) never drift, eliminating the "dual-write" failure point.
-- When the Risk Orchestrator evaluates a transaction, it inserts the transaction details and an event payload into the `outbox_events` table inside a **single PostgreSQL atomic transaction**.
-- **Debezium CDC** tails the PostgreSQL Write-Ahead Log (WAL), extracts committed rows from `outbox_events`, and publishes them directly to Redpanda. 
-- If Kafka is down, the DB still commits. Once Kafka recovers, Debezium streams all accumulated commits. **Zero event loss guaranteed.**
-
-### 2. Event-Driven Sagas
-The checkout and risk assessment pipeline coordinates Rules, Velocity, and Feature services concurrently using a **centralized Saga Orchestrator**. 
-- Centralized orchestrations ensure explicit state tracking in the `saga_instances` table.
-- A built-in timeout sweeper automatically triggers compensations or cleanups on partial timeouts.
-
-### 3. Application-Level Idempotency & Concurrency
-- **Idempotent Aspects:** Crucial Java endpoints use declarative `@Idempotent` annotations to validate incoming command UUIDs against Redis before processing.
-- **Pessimistic Wallet Locking:** Lock wallet objects in PostgreSQL using `PESSIMISTIC_WRITE` to completely eliminate double-spend vectors under high concurrent loads.
-- **Redis Distributed Locks:** BPO ticket allocations use Redisson-backed distributed locking to ensure only a single fraud investigator can claim an active alert ticket at a time.
-
----
-
-## 🧩 Microservices Landscape
-
-VIGILANT's polyglot ecosystem is split into 12 distinct microservices and supporting backing layers:
-
-| Port | Service Name | Tech Stack | Database / Cache | Key Responsibility |
-|------|--------------|------------|------------------|--------------------|
-| **8081** | `api-gateway` | Java / Spring Cloud | — | Zero-trust entry point, sanitization, rate-limiting, and BFF routing |
-| **8101** | `user-auth-service` | Java / Spring Boot 3 | PostgreSQL (`auth_db`) | Multi-tenant JWT issuance, BCrypt credential security, RBAC |
-| **8103** | `audit-service` | Java / Spring Boot 3 | PostgreSQL (`audit_db`) + Elasticsearch | Consumes Outbox events, stores searchable logs, indexes triggered rules |
-| **8083** | `alert-service` | Java / Spring Boot 3 | PostgreSQL (`saga_db` shared) | Generates alerts for manual review, tracks pending queue status |
-| **8105** | `feedback-service` | Java / Spring Boot 3 | PostgreSQL (`feedback_db`) | Accepts investigator final verdicts, writes to MLOps feedback loops |
-| **8104** | `stream-aggregator` | Java / Spring Boot 3 | Valkey / Redis | Real-time aggregate metric counters for operations dashboard widgets |
-| **8090** | `risk-orchestrator` | Go 1.23 / Gin | PostgreSQL (`saga_db`) | Centralized Saga orchestrator, manages Hot Path synchronous fan-outs |
-| **8102** | `feature-service` | Python 3.12 / FastAPI | Valkey / Redis | Extracts transaction characteristics, manages profile state |
-| **8091** | `rules-service` | Go 1.23 / Gin | PostgreSQL (`rules_db`) | gRPC endpoint evaluating fast static check threshold rules |
-| **8092** | `velocity-service` | Go 1.23 / Gin | Valkey / Redis | gRPC endpoint calculating real-time IP/Device/Card velocities |
-| **8000** | `ml-inference-service`| Python 3.12 / FastAPI | Valkey + S3 store | Sub-10ms dynamic ONNX runtime scoring, dynamic routing |
-| **8106** | `mlops-service` | Python 3.12 / FastAPI | PostgreSQL (`audit_db`) | Manages model drift, registers champions/challengers |
-| **8107** | `ai-service` | Python 3.12 / FastAPI | PostgreSQL (`saga_db`) + Qdrant | Secure LLM provider vault, agentic LangGraph investigator assistant |
-| **8108** | `analytics-service` | Go 1.23 / Gin | ClickHouse | Ingests high-volume analytical records, processes OLAP queries |
-
-### Backing Infrastructure (24 Total Containers)
-
-| Service / Container | Tech Layer | Exposed Port(s) | Role in System |
-|---------------------|------------|-----------------|----------------|
-| **Redpanda** | Kafka Engine | `9092` / `29092` | High-throughput distributed event log backbone |
-| **Debezium Connect**| Kafka Connect | `8083` (internal) | Tail PostgreSQL WAL logs, stream to Redpanda |
-| **Elasticsearch** | Search Engine | `9200` | Immutable, high-velocity indexed transaction search |
-| **Neo4j** | Graph Database | `7474` (UI) / `7687` | Tracks complex user-device-IP relations to expose fraud rings |
-| **ClickHouse** | OLAP Database | `8123` | High-performance reporting and analytics querying |
-| **Qdrant** | Vector Database| `6333` | Dense vector embedding storage for the AI RAG engine |
-| **Valkey** | Memory Store | `6379` | High-speed cache for features, velocities, and rules |
-| **Zipkin** | Trace Collector| `9411` | End-to-end distributed tracing visualizer |
-| **Prometheus** | Metrics Engine | `9090` | Scraping service health, JVM, and application metrics |
-| **Grafana** | Visualization | `5000` | Dashboards showing live platform health and JVM states |
-
----
+<a name="agentic-ai-control-room"></a>
 
 ## 🤖 Agentic AI Control Room
 
-The `ai-service` serves as VIGILANT's **AI Control Room**, offering specialized cognitive capabilities across roles:
+The console's **Analyze with AI** action calls a LangGraph workflow that gathers audit, velocity, and graph context and synthesizes a structured analysis for the investigator. Additional endpoints explain drift indicators and dead-letter entries. The scoring worker runs independently of these LLM workflows.
 
 ```
                   ┌─────────────────────────────────┐
@@ -281,128 +244,96 @@ The `ai-service` serves as VIGILANT's **AI Control Room**, offering specialized 
                        Synthesized Agent Verdict
 ```
 
-### 1. LangGraph Agentic Investigator Assistant
-When an investigator opens a manual review ticket, they click **"Analyze with AI"**:
-- A LangGraph-powered agent is spawned. The agent uses dynamic tool-calling to fetch context from the **Audit Service** (triggered rules and scores), **Feature Service** (velocities), and **Graph Service** (Neo4j network maps).
-- ** PI Masking Guard:** All inputs are passed through standard Regex scrubbers to redact raw Credit Card numbers (`<REDACTED_CC>`) and IP addresses (`<REDACTED_IP>`) before hitting any LLM endpoint.
-- **Context Optimizer:** Text fields are pruned using a 3-stage priority trimmer to ensure prompts never exceed the context limits.
-- **Structured Synthesis:** The agent produces a structured verdict detailing exactly why the transaction was blocked or reviewed, saving investigators significant investigation time.
+The AI service includes prompt scrubbing for card-number and IP patterns and encrypted storage for provider keys. Analysis needs an active provider configured by an administrator. See the [investigator endpoint](backend/ai-service/app/api/endpoints/investigator.py), [LangGraph orchestration](backend/ai-service/app/core/orchestrator.py), and [prompt scrubbing](backend/ai-service/app/core/security_guards.py).
 
-### 2. Role-Specific AI Tools
-- **ML Drift Explainer:** Translates complex statistical drift metrics (PSI, KS scores) into plain-English retraining recommendations for ML engineers.
-- **Ops DLQ Explainer:** Parses raw Kafka DLQ stack traces and payloads, outputting root-cause diagnoses and exact configuration fixes.
-- **Secure Credentials Vault:** Encryption at rest using **Fernet symmetric cryptography** to securely lock LLM provider API keys (NVIDIA, OpenRouter) in PostgreSQL.
+<a name="observability--sre"></a>
 
----
+## 📊 Observability & SRE
 
-## 📊 Observability & SRE Performance
+- **Metrics.** Prometheus scrapes Spring Boot Actuator and application metrics endpoints. Grafana is available for inspecting the local metrics. See the [scrape configuration](infra/prometheus/prometheus.yml).
+- **Traces.** Compose configures Zipkin export for instrumented Java services and a Zipkin endpoint for the Go orchestrator. Trace continuity across broker and CDC boundaries needs a live run. See [Compose](infra/docker-compose.yml) and the [orchestrator tracer](backend/risk-orchestrator/internal/telemetry/tracer.go).
 
-VIGILANT is instrumented for maximum operational visibility.
-
-### 1. Distributed Tracing (Zipkin)
-Every service imports the OpenTelemetry SDK. The API Gateway injects W3C trace context headers into incoming requests. As transactions fan out through the Go Orchestrator, gRPC services, and FastAPI inference, the trace spans propagate seamlessly, mapping out the entire execution path inside the **Zipkin UI**.
-
-### 2. High-Fidelity Metrics (Prometheus & Grafana)
-- All Java services are equipped with **Spring Boot Actuator Micrometer**, exposing detailed garbage collection (GC), heap usage, memory pools, and active Hikari connection pool metrics.
-- Go and Python services expose native metrics endpoints.
-- Grafana templates are fully patched and configured to connect to Prometheus, rendering live JVM, memory, and database connection profiles in real time.
-
----
+<a name="quick-start"></a>
 
 ## 🚀 Quick Start
 
-### Prerequisites
-Ensure your local host meets the minimum resource allocations:
-```bash
-docker --version         # 24.0+
-docker-compose --version # 2.20+
-java --version           # 21+
-go version               # 1.23+
-python --version         # 3.12+
-```
+Use a local development machine with Docker Compose v2, Bash, and curl. The web console also needs pnpm and a compatible [Node.js version for Next.js](https://nextjs.org/docs/app/getting-started/installation#system-requirements). The Compose stack publishes development ports on the host.
 
-### Run the Stack Locally
-1. **Clone the Repository:**
+1. **Start the development stack.** The Compose file expects an AI environment file even when the AI service is omitted. Create the file only if absent, then bring up the core services and observability tools.
+
    ```bash
    git clone https://github.com/Phoenixarjun/VIGILANT.git
    cd VIGILANT
+   test -f backend/ai-service/.env || touch backend/ai-service/.env
+   docker compose -f infra/docker-compose.yml config --quiet
+   docker compose -f infra/docker-compose.yml up -d --build \
+     api-gateway ingestion-service audit-service stream-aggregator graph-service \
+     alert-service feedback-service mlops-service analytics-service simulation-service \
+     debezium-connect redpanda-console prometheus grafana zipkin
+   docker compose -f infra/docker-compose.yml ps
    ```
 
-2. **Boot Infrastructure:**
+2. **Connect the decision stream.** On a fresh local stack, wait for the broker, PostgreSQL, and orchestrator, then register CDC using Connect's host port `8183`. The connector and its task should report `RUNNING`.
+
    ```bash
-   docker-compose -f infra/docker-compose.yml up -d postgres-auth postgres-orchestrator postgres-audit postgres-rules valkey-orchestrator valkey-velocity valkey-features valkey-rules redpanda redpanda-console neo4j elasticsearch qdrant clickhouse
+   DEBEZIUM_URL=http://localhost:8183 bash scripts/init-cdc.sh
+   curl --fail --silent --show-error \
+     http://localhost:8183/connectors/vigilant-outbox-connector/status
+   curl --fail --silent --show-error http://localhost:8081/actuator/health
    ```
 
-3. **Boot Platform Microservices:**
+3. **Run the console** in a second terminal from the repository root.
+
    ```bash
-   docker-compose -f infra/docker-compose.yml up -d api-gateway user-auth-service audit-service ingestion-service feature-service ml-inference-service rules-service velocity-service risk-orchestrator graph-service stream-aggregator feedback-service mlops-service alert-service ai-service analytics-service
+   cd frontend/vigilant-web
+   pnpm install --frozen-lockfile
+   NEXT_PUBLIC_API_GATEWAY_URL=http://localhost:8081 pnpm dev
    ```
 
-4. **Boot Telemetry Systems:**
-   ```bash
-   docker-compose -f infra/docker-compose.yml up -d prometheus grafana zipkin
-   ```
+Open the [console](http://localhost:3000), [Redpanda Console](http://localhost:8080), [Grafana](http://localhost:5000), [Zipkin](http://localhost:9411), or [Prometheus](http://localhost:9090). For the optional AI workflow, configure `DB_URL` and `FERNET_ENCRYPTION_KEY` in the local AI environment file, start `ai-service` with Compose, and configure an active provider from the admin console. See the [database configuration](backend/ai-service/app/infrastructure/database.py) and [provider administration endpoint](backend/ai-service/app/api/endpoints/admin.py).
 
-5. **Verify Stack Health:**
-   ```bash
-   docker-compose -f infra/docker-compose.yml ps
-   ```
+### Smoke-check intake
 
-### Operational Access Links
-Once the containers pass their healthy states, access VIGILANT's portals:
-- **Investigator UI Console:** `http://localhost:3000`
-- **Redpanda (Kafka) Dashboard:** `http://localhost:8080`
-- **Grafana Live Metrics:** `http://localhost:5000` *(Default: admin@vigilant.com / Hello@123)*
-- **Zipkin Tracing Dashboard:** `http://localhost:9411`
-- **Prometheus Scraper Port:** `http://localhost:9090`
+Use the directly exposed ingestion service on the local development stack. Expect `202 Accepted` and a generated `transaction_id`. Use the broker console or service logs to check scoring and downstream delivery separately.
 
----
-
-## 📁 Repository Structure
-
-```text
-VIGILANT/
-├── backend/                  # Polyglot Microservices Codebase
-│   ├── api-gateway/          # Java BFF Routing & Security Border
-│   ├── user-auth-service/    # Java Auth, Profiles, and Identity management
-│   ├── audit-service/        # Java Elasticsearch event indexer
-│   ├── alert-service/        # Java Review queue ticket generator
-│   ├── feedback-service/     # Java Manual review decision processor
-│   ├── stream-aggregator/    # Java Valkey metric counter updates
-│   ├── risk-orchestrator/    # Go Hot Path distributed Saga runner
-│   ├── rules-engine/         # Go gRPC fast static validation gate
-│   ├── velocity-service/     # Go gRPC profile sliding-window compute
-│   ├── graph-service/        # Go Neo4j network mapping agent
-│   ├── analytics-service/    # Go ClickHouse OLAP ingestion agent
-│   ├── feature-service/      # Python real-time feature extraction
-│   ├── ml-inference-service/ # Python dynamic ONNX model scorer
-│   ├── mlops-service/        # Python model drift and retraining monitor
-│   └── ai-service/           # Python LangGraph agentic investigator
-├── frontend/
-│   └── vigilant-web/         # Next.js 15 Investigator & Ops UI Storefront
-├── infra/                    # Docker Compose & Backing configurations
-│   ├── docker-compose.yml
-│   └── prometheus/
-├── k8s/                      # Kubernetes manifests for Kind cluster migration
-├── mock_s3_bucket/           # Local S3 ONNX Champion model registry
-│   └── models/
-│       ├── cc/               # Credit card specialist model storage
-│       └── ieee/             # IEEE-CIS specialist model storage
-├── scripts/                  # Integration testing and verification utilities
-└── docs/                     # Phase-by-phase detailed blueprints
+```bash
+curl --include --fail-with-body http://localhost:8087/api/v1/ingest \
+  --header 'Content-Type: application/json' \
+  --data '{"user_id":"demo-user","amount":42,"currency":"USD","device_id":"demo-device","ip_address":"192.0.2.10"}'
 ```
+
+<a name="testing-and-benchmarks"></a>
+
+## 🧪 Testing and Benchmarks
+
+Run suites from their service directories. The examples cover request validation and broker-write failures in Go, Kafka event parsing and audit behavior in Java, and feature alignment and score extraction in Python.
+
+| Suite | Example command |
+| --- | --- |
+| [Ingestion](backend/ingestion-service/internal/delivery/http/handler_test.go) and [risk orchestration](backend/risk-orchestrator/internal/orchestrator/service_test.go) | `go test ./...` in each Go module, using its `go.mod` toolchain |
+| [Audit processing](backend/audit-service/src/test/java/com/vigilant/audit_service/service/impl/KafkaAuditConsumerTest.java) | `bash mvnw test` from `backend/audit-service` with JDK 21 |
+| [ONNX scoring](backend/ml-inference-service/tests/test_scorer.py) | With a Python 3.11 virtual environment active, run `python -m pip install -r requirements.txt` and `python -m pytest` from `backend/ml-inference-service` |
+
+The [k6 suite](tests/performance/) defines these **HTTP test thresholds**. The scripts measure request duration and failure rate at the HTTP boundary, including ingestion acknowledgement. The scripts do not wait for scoring or audit indexing.
+
+| Scenario | Peak virtual users | Configured p95 | Configured failure rate |
+| --- | ---: | ---: | ---: |
+| [Load](tests/performance/load_test.js) | 50 | < 200 ms | < 1% |
+| [Stress](tests/performance/stress_test.js) | 1,000 | < 1,500 ms | < 5% |
+
+The stress script needs valid gateway authentication for a meaningful run. To support an end-to-end latency or throughput claim, publish a run with the commit, environment, workload, intake rate, consumer lag, and time from acceptance to a queryable decision.
 
 ---
 
 ## 🤝 Author
 
-**Naresh B A** — Principal Backend & AI Systems Engineer
+**Naresh B A**
+
+Principal Backend & AI Systems Engineer
+
+[Portfolio](https://nareshba.dev/)
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Naresh_B_A-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/naresh-b-a-1b5331243)
 [![GitHub](https://img.shields.io/badge/GitHub-Phoenixarjun-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/Phoenixarjun)
 
----
-
-<div align="center">
-  <sub>VIGILANT Platform: Scaled to prevent fraud. Designed to recover from failure.</sub>
-</div>
+VIGILANT is released under the [MIT License](LICENSE).
