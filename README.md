@@ -327,7 +327,11 @@ The stress script needs valid gateway authentication for a meaningful run. To su
 
 ## 🤝 Author
 
-**Naresh B A** — Principal Backend & AI Systems Engineer
+**Naresh B A**
+
+Principal Backend & AI Systems Engineer
+
+[Portfolio](https://nareshba.dev/)
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Naresh_B_A-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/naresh-b-a-1b5331243)
 [![GitHub](https://img.shields.io/badge/GitHub-Phoenixarjun-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/Phoenixarjun)
